@@ -357,6 +357,11 @@ function labelItems(doc) {
         col: o.col || '#000000', fs: o.fsz || S.fs, lw: S.lw, unfill: !!o.bg });
     }
   }
+  var xp = doc._x ? doc._x.prims : [];
+  for (i = 0; i < xp.length; i++) {
+    if (xp[i].k !== 'label') continue;
+    out.push({ id: 'x' + i, kind: 'x', tex: xp[i].tex, x: xp[i].x, y: xp[i].y, ox: 0, oy: 0, dir: xp[i].dir, dist: xp[i].dist, col: xp[i].col, fs: xp[i].fs, lw: xp[i].lw, unfill: xp[i].unfill });
+  }
   return out;
 }
 
@@ -429,6 +434,19 @@ function extentItems(doc, measure) {
   if (S.axes) {
     var ax = axesRange(doc);
     box(ax[0], 0, ax[1], 0, 4); box(0, ax[2], 0, ax[3], 4);
+  }
+  var xp = doc._x ? doc._x.prims : [];
+  for (i = 0; i < xp.length; i++) {
+    var pm = xp[i];
+    if (pm.k === 'dot') items.push({ x: pm.x, y: pm.y, l: -pm.d / 2, r: pm.d / 2, b: -pm.d / 2, t: pm.d / 2 });
+    else if (pm.k === 'path') {
+      var pad = pm.stroke ? pm.pen.w / 2 : 0;
+      for (var si = 0; si < pm.subs.length; si++) for (var ci = 0; ci < pm.subs[si].pcs.length; ci++) {
+        var pc = pm.subs[si].pcs[ci];
+        if (pc.L) box(Math.min(pc.x0, pc.x1), Math.min(pc.y0, pc.y1), Math.max(pc.x0, pc.x1), Math.max(pc.y0, pc.y1), pad);
+        else { var ab = arcBox(pc.sw >= 0 ? pc : { cx: pc.cx, cy: pc.cy, r: pc.r, a0: pc.a0 + pc.sw, sw: -pc.sw }); box(ab[0], ab[1], ab[2], ab[3], pad); }
+      }
+    }
   }
   var labs = labelItems(doc);
   for (i = 0; i < labs.length; i++) {
@@ -563,6 +581,9 @@ function toAsy(doc, opt) {
 
   function P(id) { usedPts[id] = 1; return names.get(id); }
   function xy(x, y) { return '(' + f(x) + ', ' + f(y) + ')'; }
+  // a value typed as sqrt(3), 3/2 or pi/3 goes into the code as typed, for as long as it still holds
+  function exact(o, key, v) { var a = o && o.ex && o.ex[key] ? C.numberAsy(o.ex[key], v) : ''; return a || f(v); }
+  function xyOf(o, x, y) { return '(' + exact(o, 'x', x) + ', ' + exact(o, 'y', y) + ')'; }
 
   function colorExpr(hex) {
     hex = String(hex || '#000000').toLowerCase();
@@ -622,7 +643,8 @@ function toAsy(doc, opt) {
 
   function circlePath(o, g) {
     if (o.k === 'cp') return 'circle(' + P(o.o) + ', abs(' + P(o.p) + '-' + P(o.o) + '))';
-    if (o.k === 'cr' || o.k === 'ct') return 'circle(' + P(o.o) + ', ' + f(g.r) + ')';
+    if (o.k === 'cr') return 'circle(' + P(o.o) + ', ' + exact(o, 'r', g.r) + ')';
+    if (o.k === 'ct') return 'circle(' + P(o.o) + ', ' + f(g.r) + ')';
     if (o.k === 'comp') return 'circle(' + P(o.o) + ', abs(' + P(o.a) + '-' + P(o.b) + '))';
     var ctr = null;
     for (var i = 0; i < doc.objs.length; i++) { var q = doc.objs[i]; if (q.t === 'pt' && q.k === 'center' && q.c === o.id) { ctr = P(q.id); break; } }
@@ -695,7 +717,7 @@ function toAsy(doc, opt) {
     if (o.nostroke) return;
     var cm = note(o.k === 'cp' || o.k === 'cr' || o.k === 'comp' ? '' : lowerFirst(describe(doc, o)));
     if (o.dn > 0 && o.ds) {
-      var n = o.dn | 0, c = circleCentre(o, g), r = o.k === 'cp' ? 'abs(' + P(o.p) + '-' + P(o.o) + ')' : o.k === 'comp' ? 'abs(' + P(o.a) + '-' + P(o.b) + ')' : f(g.r);
+      var n = o.dn | 0, c = circleCentre(o, g), r = o.k === 'cp' ? 'abs(' + P(o.p) + '-' + P(o.o) + ')' : o.k === 'comp' ? 'abs(' + P(o.a) + '-' + P(o.b) + ')' : o.k === 'cr' ? exact(o, 'r', g.r) : f(g.r);
       if (o.ds === 'dotted') {
         strokes.push('for (int i = 0; i < ' + n + '; ++i) dot(' + c + ' + ' + r + '*dir(360*i/' + n + '), ' +
           join([isBlack(o.col) ? '' : colorExpr(o.col), 'linewidth(' + f2(o.w == null ? S.lw : o.w) + ')']) + ');' + cm);
@@ -788,7 +810,7 @@ function toAsy(doc, opt) {
       case 'fn':
         need.graph = true; fnCount++;
         fnDefs.push('real f' + fnCount + '(real x) { return ' + C.treeToAsy(g.tree, 0) + '; }');
-        strokes.push(call('draw', ['graph(f' + fnCount + ', ' + f(g.x0) + ', ' + f(g.x1) + ')', strokePen(o)]));
+        strokes.push(call('draw', ['graph(f' + fnCount + ', ' + (o.x0 <= o.x1 ? exact(o, 'x0', g.x0) : f(g.x0)) + ', ' + (o.x0 <= o.x1 ? exact(o, 'x1', g.x1) : f(g.x1)) + ')', strokePen(o)]));
         break;
     }
   }
@@ -811,7 +833,7 @@ function toAsy(doc, opt) {
       } else pos = xy(it.x, it.y);
       texts.push(call('label', [asyString(it.tex), pos, it.dir == null ? '' : dirExpr(it.dir, it.dist), labelPen(it.col), it.unfill ? 'UnFill' : '']));
     } else if (it.kind === 'txt') {
-      texts.push(call('label', [asyString(it.tex), xy(it.x, it.y), it.dir == null ? '' : dirExpr(it.dir, 1), labelPen(it.col, it.fs), it.unfill ? 'UnFill' : '']));
+      texts.push(call('label', [asyString(it.tex), xyOf(by.get(it.id), it.x, it.y), it.dir == null ? '' : dirExpr(it.dir, 1), labelPen(it.col, it.fs), it.unfill ? 'UnFill' : '']));
     } else if (it.kind === 'ang' && it.square) {
       // push the label past the corner of the square mark
       var margin = 0.28 * it.fs * TEXPT + 0.5 * it.lw;
@@ -845,11 +867,21 @@ function toAsy(doc, opt) {
   }
   for (i = 0; i < fnDefs.length; i++) L.push(fnDefs[i]);
 
-  var decl = [];
+  var decl = [], exLen = {};
+  // a point set at an exact length from another is written from that point, which must then be declared too
+  for (i = doc.objs.length - 1; i >= 0; i--) {
+    o = doc.objs[i];
+    if (o.t !== 'pt' || o.k !== 'dist' || !usedPts[o.id] || !o._g || !o._g.ok || !o.ex || !o.ex.len) continue;
+    var la = C.numberAsy(o.ex.len, o.len), base = by.get(o.a);
+    if (la && base && base._g && base._g.ok) { exLen[o.id] = la; usedPts[o.a] = 1; }
+  }
   for (i = 0; i < doc.objs.length; i++) {
     o = doc.objs[i];
     if (o.t !== 'pt' || !usedPts[o.id] || !o._g || !o._g.ok) continue;
-    decl.push({ s: 'pair ' + names.get(o.id) + ' = ' + xy(o._g.x, o._g.y) + ';' + note(pointNote(o)), id: o.id });
+    var where = o.k === 'free' ? xyOf(o, o._g.x, o._g.y)
+      : exLen[o.id] ? names.get(o.a) + ' + ' + (/[-+ ]/.test(exLen[o.id]) ? '(' + exLen[o.id] + ')' : exLen[o.id]) + '*dir(' + f(o.ang * 180 / PI) + ')'
+      : xy(o._g.x, o._g.y);
+    decl.push({ s: 'pair ' + names.get(o.id) + ' = ' + where + ';' + note(pointNote(o)), id: o.id });
   }
   function section(title, lines) {
     if (lines.items) lines = lines.items;
@@ -875,14 +907,17 @@ function toAsy(doc, opt) {
   section('lines and circles', strokes);
   section('points and names', dots);
   section('labels', texts);
-  var extra = String(S.extra || '').replace(/\s+$/, '');
-  if (extra) section('your extra code', extra.split('\n'));
+  var extra = String(S.extra || '').replace(/\s+$/, ''), extraAt = -1, extraLen = 0;
+  if (extra) { section('your own code (kept as written)', []); L.push(''); if (comments) L.push('// your own code (kept as written)'); extraAt = L.length; extraLen = extra.split('\n').length; L = L.concat(extra.split('\n')); }
 
   var head = S.format === 'latex' ? ['\\begin{center}', '\\begin{asy}'] : S.format === 'aops' ? ['[asy]'] : [];
   var tail = S.format === 'latex' ? ['\\end{asy}', '\\end{center}'] : S.format === 'aops' ? ['[/asy]'] : [];
   if (opt.map) {
     opt.map.length = 0;
     for (i = 0; i < L.length; i++) opt.map[i + head.length] = Lid[i] === undefined ? null : Lid[i];
+    // extra: [first line, number of lines] of the hand-written part; wrap: lines of the LaTeX or forum wrapper
+    opt.map.extra = extraAt < 0 ? null : [extraAt + head.length, extraLen];
+    opt.map.head = head.length; opt.map.tail = tail.length;
   }
   return head.concat(L, tail).join('\n') + '\n';
 }
@@ -890,7 +925,7 @@ function toAsy(doc, opt) {
 C.ASY_COLORS = ASY_COLORS; C.EXTRA_COLORS = EXTRA_COLORS; C.HEX_BY_NAME = HEX_BY_NAME;
 C.hexRgb = hexRgb; C.rgbHex = rgbHex; C.tintHex = tintHex; C.colorLabel = colorLabel;
 C.FONTS = FONTS; C.fontById = fontById; C.fmt = fmt; C.texLabel = texLabel; C.pointTex = pointTex; C.uniTex = uniTex;
-C.varNames = varNames; C.dashPattern = dashPattern; C.adjustDash = adjustDash; C.autoDir = autoDir;
+C.varNames = varNames; C.varFromName = varFromName; C.dashPattern = dashPattern; C.adjustDash = adjustDash; C.autoDir = autoDir;
 C.labelItems = labelItems; C.labelBox = labelBox; C.estimateLabel = estimateLabel; C.angleMetrics = angleMetrics;
 C.pointCombined = pointCombined; C.midArrowTips = midArrowTips; C.figureScale = figureScale; C.axesRange = axesRange; C.describe = describe; C.toAsy = toAsy;
 })(AsyCore);

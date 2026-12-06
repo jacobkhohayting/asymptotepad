@@ -572,6 +572,9 @@ function evalDoc(doc) {
     g.x0 = g.ax + g.t0 * (g.bx - g.ax); g.y0 = g.ay + g.t0 * (g.by - g.ay);
     g.x1 = g.ax + g.t1 * (g.bx - g.ax); g.y1 = g.ay + g.t1 * (g.by - g.ay);
   }
+  // code the person wrote by hand (loops and so on) is run for the preview
+  doc._x = null;
+  if (doc.settings && doc.settings.extra && !doc._noExtra && typeof AsyCore !== 'undefined' && AsyCore.runExtra) doc._x = AsyCore.runExtra(doc);
   return doc;
 }
 
@@ -672,10 +675,9 @@ function evalTree(n, x) {
 // A number as a person writes it: 2.5, 3/2, sqrt(3), 2√3, 3π/4, \sqrt{3}, \frac{1}{2}.
 // Gives NaN when the text is not a finished number.
 var UNI_FRACS = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4' };
-function evalNumber(src) {
-  var s = String(src === undefined || src === null ? '' : src).trim().toLowerCase(), prev, tree, v;
-  if (!s) return NaN;
-  if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(s)) return parseFloat(s);
+// the text of a typed number as a plain formula: \sqrt{3} -> sqrt(3), 2√3 -> 2sqrt(3), ½ -> (1/2)
+function numberFormula(src) {
+  var s = String(src === undefined || src === null ? '' : src).trim().toLowerCase(), prev;
   s = s.replace(/(\d),(\d)/g, '$1.$2');                                  // a decimal comma
   do {                                                                    // TeX, innermost braces first
     prev = s;
@@ -687,14 +689,28 @@ function evalNumber(src) {
   s = s.replace(/\\sqrt\s*(\d+\.?\d*|[a-z])/g, 'sqrt($1)')
        .replace(/\\(?:cdot|times)(?![a-z])/g, '*').replace(/\\div(?![a-z])/g, '/').replace(/\\pi(?![a-z])/g, 'pi')
        .replace(/\\(?:left|right)(?![a-z])|\\[,;:! ]/g, '').replace(/[{}$]/g, '');
-  s = s.replace(/([√∛])\s*(\d+\.?\d*|π|pi)/g, function (m, r, a) { return (r === '√' ? 'sqrt(' : 'cbrt(') + a + ')'; })
+  return s.replace(/([√∛])\s*(\d+\.?\d*|π|pi)/g, function (m, r, a) { return (r === '√' ? 'sqrt(' : 'cbrt(') + a + ')'; })
        .replace(/√\s*\(/g, 'sqrt(').replace(/∛\s*\(/g, 'cbrt(')
        .replace(/(\d*)([½⅓⅔¼¾])/g, function (m, n, f) { return '(' + (n ? n + '+' : '') + UNI_FRACS[f] + ')'; })
        .replace(/π/g, 'pi').replace(/[×·⋅∙]/g, '*').replace(/[÷∕]/g, '/').replace(/[−–—]/g, '-')
        .replace(/²/g, '^2').replace(/³/g, '^3').replace(/°/g, '');
-  try { tree = parseExpr(s); } catch (e) { return NaN; }
+}
+function evalNumber(src) {
+  var s = String(src === undefined || src === null ? '' : src).trim().toLowerCase(), tree, v;
+  if (!s) return NaN;
+  if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(s)) return parseFloat(s);
+  try { tree = parseExpr(numberFormula(s)); } catch (e) { return NaN; }
   v = evalTree(tree, NaN);                                                // an x in it makes this NaN
   return isFinite(v) ? v : NaN;
+}
+// What was typed, written as Asymptote (sqrt(3), 3/2, pi/3), but only while it still gives the number v.
+function numberAsy(src, v) {
+  var s = String(src === undefined || src === null ? '' : src).trim(), tree, w;
+  if (!s || /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return '';
+  try { tree = parseExpr(numberFormula(s)); } catch (e) { return ''; }
+  w = evalTree(tree, NaN);
+  if (!isFinite(w) || Math.abs(w - v) > 1e-9 * Math.max(1, Math.abs(v))) return '';
+  return treeToAsy(tree, 0);
 }
 
 // the same formula written out for Asymptote, with every multiplication explicit
@@ -850,6 +866,82 @@ function remove(doc, ids) {
   return gone;
 }
 
+/* ---------- copying ------------------------------------------------------ */
+
+// Everything joined to the given objects through the points and lines they are built on: the whole shape.
+function connected(doc, ids) {
+  var adj = {}, seen = {}, stack = ids.slice(), out = [], i, j, r;
+  function link(a, b) { (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); }
+  for (i = 0; i < doc.objs.length; i++) { r = refs(doc.objs[i]); for (j = 0; j < r.length; j++) link(doc.objs[i].id, r[j]); }
+  while (stack.length) {
+    var id = stack.pop(); if (seen[id]) continue;
+    seen[id] = 1; r = adj[id] || [];
+    for (j = 0; j < r.length; j++) if (!seen[r[j]]) stack.push(r[j]);
+  }
+  for (i = 0; i < doc.objs.length; i++) if (seen[doc.objs[i].id]) out.push(doc.objs[i].id);
+  return out;
+}
+
+// A stand-alone copy of some objects, as plain data that pasteIn can add to any drawing.
+// Whatever they are built from comes along. Choosing corner points or a filled shape also brings
+// the sides, arcs, fills and angle marks that join those corners.
+function copyOut(doc, ids) {
+  var by = {}, want = {}, corner = {}, objs = [], i, j, o, r;
+  for (i = 0; i < doc.objs.length; i++) by[doc.objs[i].id] = doc.objs[i];
+  function need(id) {
+    if (want[id] || !by[id]) return;
+    want[id] = 1;
+    var rr = refs(by[id]);
+    for (var q = 0; q < rr.length; q++) need(rr[q]);
+  }
+  for (i = 0; i < ids.length; i++) {
+    o = by[ids[i]]; if (!o) continue;
+    need(o.id);
+    if (o.t === 'pt') corner[o.id] = 1;
+    else if (o.t === 'poly') for (j = 0; j < o.pts.length; j++) corner[o.pts[j]] = 1;
+  }
+  for (i = 0; i < doc.objs.length; i++) {
+    o = doc.objs[i];
+    if (want[o.id] || !((o.t === 'seg' && o.k === 'pp') || o.t === 'poly' || o.t === 'ang' || o.t === 'arc')) continue;
+    r = refs(o);
+    for (j = 0; j < r.length; j++) if (!corner[r[j]]) break;
+    if (r.length >= 2 && j === r.length) want[o.id] = 1;
+  }
+  for (i = 0; i < doc.objs.length; i++) {
+    o = doc.objs[i]; if (!want[o.id]) continue;
+    var c = JSON.parse(JSON.stringify(o, stripTransient));
+    // a line cut off at something that stays behind keeps its length as a plain cut
+    if (c.s0 && !want[c.s0.o]) { if (o._g && o._g.ok) c.t0 = o._g.t0; delete c.s0; }
+    if (c.s1 && !want[c.s1.o]) { if (o._g && o._g.ok) c.t1 = o._g.t1; delete c.s1; }
+    objs.push(c);
+  }
+  return { objs: objs, top: ids.filter(function (id) { return !!want[id]; }) };
+}
+
+// Add a copy made by copyOut, moved by (dx, dy). Points get fresh names.
+// Gives { ids: every new object, top: the copies of what was chosen }.
+function pasteIn(doc, clip, dx, dy) {
+  var map = {}, out = [], i, j, k;
+  function m(id) { return map[id] !== undefined ? map[id] : id; }
+  function shift(v, d) { return Math.round((v + d) * 1e9) / 1e9; }
+  dx = dx || 0; dy = dy || 0;
+  for (i = 0; i < clip.objs.length; i++) {
+    var c = JSON.parse(JSON.stringify(clip.objs[i])), old = c.id;
+    for (j = 0; j < REF_KEYS.length; j++) { k = REF_KEYS[j]; if (typeof c[k] === 'number') c[k] = m(c[k]); }
+    if (c.pts) c.pts = c.pts.map(m);
+    if (c.items) c.items = c.items.map(m);
+    if (c.s0) c.s0.o = m(c.s0.o);
+    if (c.s1) c.s1.o = m(c.s1.o);
+    if ((c.t === 'pt' && c.k === 'free') || c.t === 'txt') { c.x = shift(c.x, dx); c.y = shift(c.y, dy); }
+    if (c.hx !== undefined) { c.hx += dx; c.hy += dy; }             // where a tangent circle was last seen
+    if (c.t === 'pt') delete c.name;
+    delete c.id;
+    map[old] = add(doc, c);
+    out.push(map[old]);
+  }
+  return { ids: out, top: (clip.top || []).map(m) };
+}
+
 return {
   PI: PI, TAU: TAU, BP_PER_CM: BP_PER_CM, TEXPT: TEXPT,
   hyp: hyp, norm2pi: norm2pi, clamp: clamp,
@@ -857,9 +949,10 @@ return {
   commonTangents: commonTangents, circumcircle: circumcircle, inExCircle: inExCircle, apollonius: apollonius,
   DEFAULT_SETTINGS: DEFAULT_SETTINGS, newDoc: newDoc, serialize: serialize, cloneDoc: cloneDoc, loadDoc: loadDoc,
   refs: refs, getObj: getObj, nextName: nextName, add: add, remove: remove, deletionSet: deletionSet,
+  connected: connected, copyOut: copyOut, pasteIn: pasteIn,
   evalDoc: evalDoc, intersectObjs: intersectObjs, intersectWithCarrier: intersectWithCarrier,
   tangentCircleSolutions: tangentCircleSolutions, carrierOf: carrierOf, circleOf: circleOf,
-  parseExpr: parseExpr, evalNumber: evalNumber, treeToAsy: treeToAsy, sampleFn: sampleFn,
+  parseExpr: parseExpr, evalNumber: evalNumber, numberAsy: numberAsy, numberFormula: numberFormula, treeToAsy: treeToAsy, sampleFn: sampleFn,
   segPoint: segPoint, distToSeg: distToSeg, distToArc: distToArc, angleInArc: angleInArc,
   insidePoly: insidePoly, projectOn: projectOn, freeAncestors: freeAncestors
 };

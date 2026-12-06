@@ -343,6 +343,12 @@ function onKey(e) {
     else if (k === 'y') { e.preventDefault(); redo(); }
     else if (k === 'a') { e.preventDefault(); setTool('move'); setSel(doc.objs.map(function (o) { return o.id; })); }
     else if (k === 's') { e.preventDefault(); saveDrawing(); }
+    else if (k === 'd') { e.preventDefault(); duplicateSelection(); }
+    else if (k === 'c' || k === 'x') {                       // leave text the person has highlighted (the code, say) to the browser
+      var picked = window.getSelection ? String(window.getSelection()) : '';
+      if (ui.sel.length && !picked) { if (k === 'x') e.preventDefault(); copySelection(k === 'x'); }
+    }
+    else if (k === 'v') { if (ui.clip) { e.preventDefault(); pasteSelection(); } }
     return;
   }
   if (e.altKey) return;
@@ -381,7 +387,7 @@ function loadKatex() {
 }
 
 function start(hot) {
-  ['canvas', 'rail', 'side', 'code', 'toast', 'toolName', 'toolHint', 'toolOpts', 'btnUndo', 'btnRedo', 'btnPaper', 'tabbar', 'fileInput'].forEach(function (id) { el[id] = $(id); });
+  ['canvas', 'rail', 'side', 'code', 'codeEdit', 'codeMsg', 'toast', 'toolName', 'toolHint', 'toolOpts', 'btnUndo', 'btnRedo', 'btnPaper', 'tabbar', 'fileInput'].forEach(function (id) { el[id] = $(id); });
   el.grid = $('gridSvg'); el.draw = $('drawSvg'); el.over = $('overSvg'); el.labels = $('labels'); el.readout = $('sizeReadout');
 
   loadPrefs();
@@ -458,9 +464,31 @@ function start(hot) {
   $('btnDownload').addEventListener('click', function () { saveFile(doc.settings.format === 'latex' ? 'figure.tex' : doc.settings.format === 'aops' ? 'figure.txt' : 'figure.asy', currentCode(), 'Asymptote code'); });
   $('btnCodeSize').addEventListener('click', function () {
     prefs.tall = !prefs.tall; savePrefs();
+    $('codepane').style.removeProperty('--code-h'); prefs.codeH = 0;
     $('codepane').classList.toggle('tall', prefs.tall); $('btnCodeSize').textContent = prefs.tall ? 'Shorter' : 'Taller';
+    resize();
   });
   if (prefs.tall) { $('codepane').classList.add('tall'); $('btnCodeSize').textContent = 'Shorter'; }
+  // drag the top edge of the code box to resize it
+  (function () {
+    var grip = $('codeGrip'), pane = $('codepane'), start = null;
+    function setH(px) {
+      var max = pane.parentNode.clientHeight * 0.85;
+      px = Math.round(Math.max(64, Math.min(max, px)));
+      pane.classList.remove('tall'); $('btnCodeSize').textContent = 'Taller'; prefs.tall = false;
+      pane.style.setProperty('--code-h', px + 'px'); prefs.codeH = px;
+      resize();
+    }
+    if (prefs.codeH > 0 && !prefs.tall) pane.style.setProperty('--code-h', prefs.codeH + 'px');
+    grip.addEventListener('pointerdown', function (e) { start = { y: e.clientY, h: pane.offsetHeight }; grip.classList.add('on'); try { grip.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } e.preventDefault(); });
+    grip.addEventListener('pointermove', function (e) { if (start) setH(start.h + (start.y - e.clientY)); });
+    function end() { if (start) { start = null; grip.classList.remove('on'); savePrefs(); } }
+    grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+    grip.addEventListener('dblclick', function () { pane.style.removeProperty('--code-h'); prefs.codeH = 0; savePrefs(); resize(); });
+    grip.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); setH(pane.offsetHeight + (e.key === 'ArrowUp' ? 24 : -24)); savePrefs(); }
+    });
+  })();
   var fb = $('formatSeg').querySelectorAll('button');
   function syncFormat() {
     for (var i = 0; i < fb.length; i++) fb[i].setAttribute('aria-pressed', fb[i].getAttribute('data-v') === doc.settings.format ? 'true' : 'false');
@@ -468,12 +496,7 @@ function start(hot) {
   }
   for (var i = 0; i < fb.length; i++) fb[i].addEventListener('click', function (e) { var v = e.currentTarget.getAttribute('data-v'); edit(function () { doc.settings.format = v; }); syncFormat(); });
   ui.syncFormat = syncFormat;
-  el.code.addEventListener('click', function (e) {
-    var ln = e.target.closest ? e.target.closest('.ln.pick') : null;
-    if (!ln || String(window.getSelection && window.getSelection()).length) return;
-    var id = +ln.getAttribute('data-id');
-    if (byId(id)) { setTool('move'); setSel([id]); }
-  });
+  wireCodeEditor();
 
   // phone layout
   el.tabbar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) showSheet(b.getAttribute('data-sheet')); });
@@ -518,6 +541,7 @@ window.AsyPad = {
   core: C,
   state: function () { return { doc: doc, view: view, ui: ui }; },
   code: function () { return currentCode(); },
+  codeIssues: function () { return codeEdit ? codeEdit.issues : (doc._x ? doc._x.issues : []); },
   open: function (data) { openDrawingText(typeof data === 'string' ? data : JSON.stringify(data)); },
   tool: setTool, select: setSel, fit: fitView
 };

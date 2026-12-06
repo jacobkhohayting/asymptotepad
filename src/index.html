@@ -72,9 +72,10 @@
     </div>
 
     <div class="codepane" id="codepane">
+      <div class="code-grip" id="codeGrip" role="separator" aria-orientation="horizontal" aria-label="Resize the code box" tabindex="0" title="Drag to make the code box taller or shorter. Double-click to put it back."></div>
       <div class="code-head">
         <h2>Asymptote code</h2>
-        <span class="pill live" id="livePill">live</span>
+        <span class="pill live" id="livePill" title="The code follows the drawing, and the drawing follows what you type in the code">live</span>
         <div class="seg" id="formatSeg" role="group" aria-label="Code format">
           <button type="button" data-v="asy">.asy</button>
           <button type="button" data-v="latex">LaTeX</button>
@@ -86,7 +87,11 @@
           <button type="button" class="btn small primary" id="btnCopy">Copy code</button>
         </span>
       </div>
-      <pre class="code" id="code" tabindex="0" aria-label="Generated Asymptote code"></pre>
+      <div class="code-box">
+        <pre class="code" id="code" aria-hidden="true"></pre>
+        <textarea class="code-edit" id="codeEdit" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Asymptote code. Type here and the drawing follows."></textarea>
+      </div>
+      <p class="code-msg" id="codeMsg" role="status" hidden></p>
     </div>
   </section>
 

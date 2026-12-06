@@ -251,14 +251,30 @@ input.bad, input.bad:focus-visible { border-color: var(--bad); outline-color: va
 .canvas-note .btn { flex: none; }
 
 /* ---- code ------------------------------------------------------------------- */
-.codepane { flex: none; height: 14.5rem; display: flex; flex-direction: column; border-top: 1.5px solid var(--ink); min-height: 0; }
+.codepane { position: relative; flex: none; height: var(--code-h, 14.5rem); max-height: 85%; display: flex; flex-direction: column; border-top: 1.5px solid var(--ink); min-height: 0; }
 .codepane.tall { height: 55%; }
+.code-grip { position: absolute; left: 0; right: 0; top: -7px; height: 13px; cursor: ns-resize; z-index: 4; touch-action: none; }
+.code-grip::after { content: ""; position: absolute; left: 50%; top: 4px; width: 3rem; height: 5px; margin-left: -1.5rem; border-radius: 3px; background: var(--ink); opacity: 0.28; }
+.code-grip:hover::after, .code-grip:focus-visible::after, .code-grip.on::after { opacity: 1; background: var(--focus); }
+.inline-edit { position: absolute; z-index: 6; width: 11.5rem; padding: 0.25rem 0.45rem; font-size: 0.9375rem; box-shadow: 0 0 0 3px var(--paper); }
 .code-head { display: flex; align-items: center; gap: 0.4rem 0.7rem; padding: 0.35rem 0.75rem; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
 .code-actions { display: flex; gap: 0.4rem; }
-.code { position: relative; flex: 1; min-height: 0; margin: 0; overflow: auto; padding: 0.4rem 0; background: var(--paper); font-size: 0.8125rem; line-height: 1.55; tab-size: 2; user-select: text; -webkit-user-select: text; }
+.code-box { position: relative; flex: 1; min-height: 0; background: var(--paper); }
+.code, .code-edit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0.4rem 0; font-size: 0.8125rem; line-height: 1.55; tab-size: 2; white-space: pre; letter-spacing: 0; }
+.code { overflow: hidden; pointer-events: none; font-kerning: none; }
+textarea.code-edit {
+  --mono: 1; display: block; min-height: 0; padding-left: calc(0.75rem + 3px); padding-right: 0.75rem; border: 0; border-radius: 0; outline: 0; resize: none; overflow: auto;
+  background: transparent; color: transparent; caret-color: var(--ink); font-family: inherit; font-weight: inherit; overscroll-behavior: contain;
+  font-variation-settings: "MONO" 1, "CASL" 0, "CRSV" 0.5; font-kerning: none; font-feature-settings: normal;
+}
+textarea.code-edit::selection { background: rgba(29, 78, 216, 0.28); color: transparent; }
+textarea.code-edit:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--focus); }
+.code .ln.bad { border-left-color: var(--bad); background: var(--bad-wash); }
+.code .ln.note { border-left-color: var(--graphite); }
+.code-msg { flex: none; margin: 0; padding: 0.3rem 0.75rem; border-top: 1px solid var(--rule); font-size: 0.8125rem; line-height: 1.35; color: var(--bad); background: var(--bad-wash); }
+.code-msg.note { color: var(--ink); background: var(--wash); }
+.code-msg b { font-weight: 750; }
 .code .ln { display: block; padding: 0 0.75rem; white-space: pre; border-left: 3px solid transparent; min-height: 1.55em; }
-.code .ln.pick { cursor: pointer; }
-.code .ln.pick:hover { background: var(--wash); }
 .code .ln.on { background: var(--wash); border-left-color: var(--focus); }
 .tok-k { color: var(--syn-keyword); } .tok-s { color: var(--syn-string); } .tok-n { color: var(--syn-number); }
 .tok-c { color: var(--syn-comment); } .tok-t { color: var(--syn-type); } .tok-f { color: var(--syn-function); }
@@ -336,6 +352,8 @@ input.bad, input.bad:focus-visible { border-color: var(--bad); outline-color: va
 .msg.bot ol, .msg.bot ul { margin: 0.2rem 0 0.4rem; padding-left: 1.2rem; }
 .msg.bot p { margin: 0 0 0.4rem; }
 .msg.bot p:last-child { margin-bottom: 0; }
+.guide-body pre, .msg pre { margin: 0.4rem 0 0.6rem; padding: 0.5rem 0.7rem; background: var(--wash); border: 1px solid var(--rule); border-radius: 4px; font-size: 0.8125rem; line-height: 1.5; overflow: auto; white-space: pre; }
+.msg.bot pre { background: var(--paper); }
 .msg.bot .btn { margin-top: 0.35rem; }
 .msg.bot pre { background: var(--paper); border-radius: 4px; padding: 0.4rem 0.55rem; overflow: auto; font-size: 0.8125rem; margin: 0.3rem 0; white-space: pre-wrap; }
 .msg .also { font-size: 0.8125rem; color: var(--graphite); margin-top: 0.45rem; }
@@ -379,6 +397,7 @@ input.bad, input.bad:focus-visible { border-color: var(--bad); outline-color: va
   .stage { flex: 1; }
   .codepane, .side { display: none; }
   body[data-sheet="code"] .codepane { display: flex; height: 46%; }
+  .code-grip { display: none; }
   body[data-sheet="style"] .side { display: block; flex: none; height: 46%; border-left: 0; border-top: 1.5px solid var(--ink); }
   #btnCodeSize { display: none; }
   .tabbar { display: flex; flex: none; border-top: 1.5px solid var(--ink); background: var(--paper); }
@@ -453,9 +472,10 @@ input.bad, input.bad:focus-visible { border-color: var(--bad); outline-color: va
     </div>
 
     <div class="codepane" id="codepane">
+      <div class="code-grip" id="codeGrip" role="separator" aria-orientation="horizontal" aria-label="Resize the code box" tabindex="0" title="Drag to make the code box taller or shorter. Double-click to put it back."></div>
       <div class="code-head">
         <h2>Asymptote code</h2>
-        <span class="pill live" id="livePill">live</span>
+        <span class="pill live" id="livePill" title="The code follows the drawing, and the drawing follows what you type in the code">live</span>
         <div class="seg" id="formatSeg" role="group" aria-label="Code format">
           <button type="button" data-v="asy">.asy</button>
           <button type="button" data-v="latex">LaTeX</button>
@@ -467,7 +487,11 @@ input.bad, input.bad:focus-visible { border-color: var(--bad); outline-color: va
           <button type="button" class="btn small primary" id="btnCopy">Copy code</button>
         </span>
       </div>
-      <pre class="code" id="code" tabindex="0" aria-label="Generated Asymptote code"></pre>
+      <div class="code-box">
+        <pre class="code" id="code" aria-hidden="true"></pre>
+        <textarea class="code-edit" id="codeEdit" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Asymptote code. Type here and the drawing follows."></textarea>
+      </div>
+      <p class="code-msg" id="codeMsg" role="status" hidden></p>
     </div>
   </section>
 
@@ -1095,6 +1119,9 @@ function evalDoc(doc) {
     g.x0 = g.ax + g.t0 * (g.bx - g.ax); g.y0 = g.ay + g.t0 * (g.by - g.ay);
     g.x1 = g.ax + g.t1 * (g.bx - g.ax); g.y1 = g.ay + g.t1 * (g.by - g.ay);
   }
+  // code the person wrote by hand (loops and so on) is run for the preview
+  doc._x = null;
+  if (doc.settings && doc.settings.extra && !doc._noExtra && typeof AsyCore !== 'undefined' && AsyCore.runExtra) doc._x = AsyCore.runExtra(doc);
   return doc;
 }
 
@@ -1195,10 +1222,9 @@ function evalTree(n, x) {
 // A number as a person writes it: 2.5, 3/2, sqrt(3), 2√3, 3π/4, \sqrt{3}, \frac{1}{2}.
 // Gives NaN when the text is not a finished number.
 var UNI_FRACS = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4' };
-function evalNumber(src) {
-  var s = String(src === undefined || src === null ? '' : src).trim().toLowerCase(), prev, tree, v;
-  if (!s) return NaN;
-  if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(s)) return parseFloat(s);
+// the text of a typed number as a plain formula: \sqrt{3} -> sqrt(3), 2√3 -> 2sqrt(3), ½ -> (1/2)
+function numberFormula(src) {
+  var s = String(src === undefined || src === null ? '' : src).trim().toLowerCase(), prev;
   s = s.replace(/(\d),(\d)/g, '$1.$2');                                  // a decimal comma
   do {                                                                    // TeX, innermost braces first
     prev = s;
@@ -1210,14 +1236,28 @@ function evalNumber(src) {
   s = s.replace(/\\sqrt\s*(\d+\.?\d*|[a-z])/g, 'sqrt($1)')
        .replace(/\\(?:cdot|times)(?![a-z])/g, '*').replace(/\\div(?![a-z])/g, '/').replace(/\\pi(?![a-z])/g, 'pi')
        .replace(/\\(?:left|right)(?![a-z])|\\[,;:! ]/g, '').replace(/[{}$]/g, '');
-  s = s.replace(/([√∛])\s*(\d+\.?\d*|π|pi)/g, function (m, r, a) { return (r === '√' ? 'sqrt(' : 'cbrt(') + a + ')'; })
+  return s.replace(/([√∛])\s*(\d+\.?\d*|π|pi)/g, function (m, r, a) { return (r === '√' ? 'sqrt(' : 'cbrt(') + a + ')'; })
        .replace(/√\s*\(/g, 'sqrt(').replace(/∛\s*\(/g, 'cbrt(')
        .replace(/(\d*)([½⅓⅔¼¾])/g, function (m, n, f) { return '(' + (n ? n + '+' : '') + UNI_FRACS[f] + ')'; })
        .replace(/π/g, 'pi').replace(/[×·⋅∙]/g, '*').replace(/[÷∕]/g, '/').replace(/[−–—]/g, '-')
        .replace(/²/g, '^2').replace(/³/g, '^3').replace(/°/g, '');
-  try { tree = parseExpr(s); } catch (e) { return NaN; }
+}
+function evalNumber(src) {
+  var s = String(src === undefined || src === null ? '' : src).trim().toLowerCase(), tree, v;
+  if (!s) return NaN;
+  if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(s)) return parseFloat(s);
+  try { tree = parseExpr(numberFormula(s)); } catch (e) { return NaN; }
   v = evalTree(tree, NaN);                                                // an x in it makes this NaN
   return isFinite(v) ? v : NaN;
+}
+// What was typed, written as Asymptote (sqrt(3), 3/2, pi/3), but only while it still gives the number v.
+function numberAsy(src, v) {
+  var s = String(src === undefined || src === null ? '' : src).trim(), tree, w;
+  if (!s || /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return '';
+  try { tree = parseExpr(numberFormula(s)); } catch (e) { return ''; }
+  w = evalTree(tree, NaN);
+  if (!isFinite(w) || Math.abs(w - v) > 1e-9 * Math.max(1, Math.abs(v))) return '';
+  return treeToAsy(tree, 0);
 }
 
 // the same formula written out for Asymptote, with every multiplication explicit
@@ -1373,6 +1413,82 @@ function remove(doc, ids) {
   return gone;
 }
 
+/* ---------- copying ------------------------------------------------------ */
+
+// Everything joined to the given objects through the points and lines they are built on: the whole shape.
+function connected(doc, ids) {
+  var adj = {}, seen = {}, stack = ids.slice(), out = [], i, j, r;
+  function link(a, b) { (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); }
+  for (i = 0; i < doc.objs.length; i++) { r = refs(doc.objs[i]); for (j = 0; j < r.length; j++) link(doc.objs[i].id, r[j]); }
+  while (stack.length) {
+    var id = stack.pop(); if (seen[id]) continue;
+    seen[id] = 1; r = adj[id] || [];
+    for (j = 0; j < r.length; j++) if (!seen[r[j]]) stack.push(r[j]);
+  }
+  for (i = 0; i < doc.objs.length; i++) if (seen[doc.objs[i].id]) out.push(doc.objs[i].id);
+  return out;
+}
+
+// A stand-alone copy of some objects, as plain data that pasteIn can add to any drawing.
+// Whatever they are built from comes along. Choosing corner points or a filled shape also brings
+// the sides, arcs, fills and angle marks that join those corners.
+function copyOut(doc, ids) {
+  var by = {}, want = {}, corner = {}, objs = [], i, j, o, r;
+  for (i = 0; i < doc.objs.length; i++) by[doc.objs[i].id] = doc.objs[i];
+  function need(id) {
+    if (want[id] || !by[id]) return;
+    want[id] = 1;
+    var rr = refs(by[id]);
+    for (var q = 0; q < rr.length; q++) need(rr[q]);
+  }
+  for (i = 0; i < ids.length; i++) {
+    o = by[ids[i]]; if (!o) continue;
+    need(o.id);
+    if (o.t === 'pt') corner[o.id] = 1;
+    else if (o.t === 'poly') for (j = 0; j < o.pts.length; j++) corner[o.pts[j]] = 1;
+  }
+  for (i = 0; i < doc.objs.length; i++) {
+    o = doc.objs[i];
+    if (want[o.id] || !((o.t === 'seg' && o.k === 'pp') || o.t === 'poly' || o.t === 'ang' || o.t === 'arc')) continue;
+    r = refs(o);
+    for (j = 0; j < r.length; j++) if (!corner[r[j]]) break;
+    if (r.length >= 2 && j === r.length) want[o.id] = 1;
+  }
+  for (i = 0; i < doc.objs.length; i++) {
+    o = doc.objs[i]; if (!want[o.id]) continue;
+    var c = JSON.parse(JSON.stringify(o, stripTransient));
+    // a line cut off at something that stays behind keeps its length as a plain cut
+    if (c.s0 && !want[c.s0.o]) { if (o._g && o._g.ok) c.t0 = o._g.t0; delete c.s0; }
+    if (c.s1 && !want[c.s1.o]) { if (o._g && o._g.ok) c.t1 = o._g.t1; delete c.s1; }
+    objs.push(c);
+  }
+  return { objs: objs, top: ids.filter(function (id) { return !!want[id]; }) };
+}
+
+// Add a copy made by copyOut, moved by (dx, dy). Points get fresh names.
+// Gives { ids: every new object, top: the copies of what was chosen }.
+function pasteIn(doc, clip, dx, dy) {
+  var map = {}, out = [], i, j, k;
+  function m(id) { return map[id] !== undefined ? map[id] : id; }
+  function shift(v, d) { return Math.round((v + d) * 1e9) / 1e9; }
+  dx = dx || 0; dy = dy || 0;
+  for (i = 0; i < clip.objs.length; i++) {
+    var c = JSON.parse(JSON.stringify(clip.objs[i])), old = c.id;
+    for (j = 0; j < REF_KEYS.length; j++) { k = REF_KEYS[j]; if (typeof c[k] === 'number') c[k] = m(c[k]); }
+    if (c.pts) c.pts = c.pts.map(m);
+    if (c.items) c.items = c.items.map(m);
+    if (c.s0) c.s0.o = m(c.s0.o);
+    if (c.s1) c.s1.o = m(c.s1.o);
+    if ((c.t === 'pt' && c.k === 'free') || c.t === 'txt') { c.x = shift(c.x, dx); c.y = shift(c.y, dy); }
+    if (c.hx !== undefined) { c.hx += dx; c.hy += dy; }             // where a tangent circle was last seen
+    if (c.t === 'pt') delete c.name;
+    delete c.id;
+    map[old] = add(doc, c);
+    out.push(map[old]);
+  }
+  return { ids: out, top: (clip.top || []).map(m) };
+}
+
 return {
   PI: PI, TAU: TAU, BP_PER_CM: BP_PER_CM, TEXPT: TEXPT,
   hyp: hyp, norm2pi: norm2pi, clamp: clamp,
@@ -1380,9 +1496,10 @@ return {
   commonTangents: commonTangents, circumcircle: circumcircle, inExCircle: inExCircle, apollonius: apollonius,
   DEFAULT_SETTINGS: DEFAULT_SETTINGS, newDoc: newDoc, serialize: serialize, cloneDoc: cloneDoc, loadDoc: loadDoc,
   refs: refs, getObj: getObj, nextName: nextName, add: add, remove: remove, deletionSet: deletionSet,
+  connected: connected, copyOut: copyOut, pasteIn: pasteIn,
   evalDoc: evalDoc, intersectObjs: intersectObjs, intersectWithCarrier: intersectWithCarrier,
   tangentCircleSolutions: tangentCircleSolutions, carrierOf: carrierOf, circleOf: circleOf,
-  parseExpr: parseExpr, evalNumber: evalNumber, treeToAsy: treeToAsy, sampleFn: sampleFn,
+  parseExpr: parseExpr, evalNumber: evalNumber, numberAsy: numberAsy, numberFormula: numberFormula, treeToAsy: treeToAsy, sampleFn: sampleFn,
   segPoint: segPoint, distToSeg: distToSeg, distToArc: distToArc, angleInArc: angleInArc,
   insidePoly: insidePoly, projectOn: projectOn, freeAncestors: freeAncestors
 };
@@ -1748,6 +1865,11 @@ function labelItems(doc) {
         col: o.col || '#000000', fs: o.fsz || S.fs, lw: S.lw, unfill: !!o.bg });
     }
   }
+  var xp = doc._x ? doc._x.prims : [];
+  for (i = 0; i < xp.length; i++) {
+    if (xp[i].k !== 'label') continue;
+    out.push({ id: 'x' + i, kind: 'x', tex: xp[i].tex, x: xp[i].x, y: xp[i].y, ox: 0, oy: 0, dir: xp[i].dir, dist: xp[i].dist, col: xp[i].col, fs: xp[i].fs, lw: xp[i].lw, unfill: xp[i].unfill });
+  }
   return out;
 }
 
@@ -1820,6 +1942,19 @@ function extentItems(doc, measure) {
   if (S.axes) {
     var ax = axesRange(doc);
     box(ax[0], 0, ax[1], 0, 4); box(0, ax[2], 0, ax[3], 4);
+  }
+  var xp = doc._x ? doc._x.prims : [];
+  for (i = 0; i < xp.length; i++) {
+    var pm = xp[i];
+    if (pm.k === 'dot') items.push({ x: pm.x, y: pm.y, l: -pm.d / 2, r: pm.d / 2, b: -pm.d / 2, t: pm.d / 2 });
+    else if (pm.k === 'path') {
+      var pad = pm.stroke ? pm.pen.w / 2 : 0;
+      for (var si = 0; si < pm.subs.length; si++) for (var ci = 0; ci < pm.subs[si].pcs.length; ci++) {
+        var pc = pm.subs[si].pcs[ci];
+        if (pc.L) box(Math.min(pc.x0, pc.x1), Math.min(pc.y0, pc.y1), Math.max(pc.x0, pc.x1), Math.max(pc.y0, pc.y1), pad);
+        else { var ab = arcBox(pc.sw >= 0 ? pc : { cx: pc.cx, cy: pc.cy, r: pc.r, a0: pc.a0 + pc.sw, sw: -pc.sw }); box(ab[0], ab[1], ab[2], ab[3], pad); }
+      }
+    }
   }
   var labs = labelItems(doc);
   for (i = 0; i < labs.length; i++) {
@@ -1954,6 +2089,9 @@ function toAsy(doc, opt) {
 
   function P(id) { usedPts[id] = 1; return names.get(id); }
   function xy(x, y) { return '(' + f(x) + ', ' + f(y) + ')'; }
+  // a value typed as sqrt(3), 3/2 or pi/3 goes into the code as typed, for as long as it still holds
+  function exact(o, key, v) { var a = o && o.ex && o.ex[key] ? C.numberAsy(o.ex[key], v) : ''; return a || f(v); }
+  function xyOf(o, x, y) { return '(' + exact(o, 'x', x) + ', ' + exact(o, 'y', y) + ')'; }
 
   function colorExpr(hex) {
     hex = String(hex || '#000000').toLowerCase();
@@ -2013,7 +2151,8 @@ function toAsy(doc, opt) {
 
   function circlePath(o, g) {
     if (o.k === 'cp') return 'circle(' + P(o.o) + ', abs(' + P(o.p) + '-' + P(o.o) + '))';
-    if (o.k === 'cr' || o.k === 'ct') return 'circle(' + P(o.o) + ', ' + f(g.r) + ')';
+    if (o.k === 'cr') return 'circle(' + P(o.o) + ', ' + exact(o, 'r', g.r) + ')';
+    if (o.k === 'ct') return 'circle(' + P(o.o) + ', ' + f(g.r) + ')';
     if (o.k === 'comp') return 'circle(' + P(o.o) + ', abs(' + P(o.a) + '-' + P(o.b) + '))';
     var ctr = null;
     for (var i = 0; i < doc.objs.length; i++) { var q = doc.objs[i]; if (q.t === 'pt' && q.k === 'center' && q.c === o.id) { ctr = P(q.id); break; } }
@@ -2086,7 +2225,7 @@ function toAsy(doc, opt) {
     if (o.nostroke) return;
     var cm = note(o.k === 'cp' || o.k === 'cr' || o.k === 'comp' ? '' : lowerFirst(describe(doc, o)));
     if (o.dn > 0 && o.ds) {
-      var n = o.dn | 0, c = circleCentre(o, g), r = o.k === 'cp' ? 'abs(' + P(o.p) + '-' + P(o.o) + ')' : o.k === 'comp' ? 'abs(' + P(o.a) + '-' + P(o.b) + ')' : f(g.r);
+      var n = o.dn | 0, c = circleCentre(o, g), r = o.k === 'cp' ? 'abs(' + P(o.p) + '-' + P(o.o) + ')' : o.k === 'comp' ? 'abs(' + P(o.a) + '-' + P(o.b) + ')' : o.k === 'cr' ? exact(o, 'r', g.r) : f(g.r);
       if (o.ds === 'dotted') {
         strokes.push('for (int i = 0; i < ' + n + '; ++i) dot(' + c + ' + ' + r + '*dir(360*i/' + n + '), ' +
           join([isBlack(o.col) ? '' : colorExpr(o.col), 'linewidth(' + f2(o.w == null ? S.lw : o.w) + ')']) + ');' + cm);
@@ -2179,7 +2318,7 @@ function toAsy(doc, opt) {
       case 'fn':
         need.graph = true; fnCount++;
         fnDefs.push('real f' + fnCount + '(real x) { return ' + C.treeToAsy(g.tree, 0) + '; }');
-        strokes.push(call('draw', ['graph(f' + fnCount + ', ' + f(g.x0) + ', ' + f(g.x1) + ')', strokePen(o)]));
+        strokes.push(call('draw', ['graph(f' + fnCount + ', ' + (o.x0 <= o.x1 ? exact(o, 'x0', g.x0) : f(g.x0)) + ', ' + (o.x0 <= o.x1 ? exact(o, 'x1', g.x1) : f(g.x1)) + ')', strokePen(o)]));
         break;
     }
   }
@@ -2202,7 +2341,7 @@ function toAsy(doc, opt) {
       } else pos = xy(it.x, it.y);
       texts.push(call('label', [asyString(it.tex), pos, it.dir == null ? '' : dirExpr(it.dir, it.dist), labelPen(it.col), it.unfill ? 'UnFill' : '']));
     } else if (it.kind === 'txt') {
-      texts.push(call('label', [asyString(it.tex), xy(it.x, it.y), it.dir == null ? '' : dirExpr(it.dir, 1), labelPen(it.col, it.fs), it.unfill ? 'UnFill' : '']));
+      texts.push(call('label', [asyString(it.tex), xyOf(by.get(it.id), it.x, it.y), it.dir == null ? '' : dirExpr(it.dir, 1), labelPen(it.col, it.fs), it.unfill ? 'UnFill' : '']));
     } else if (it.kind === 'ang' && it.square) {
       // push the label past the corner of the square mark
       var margin = 0.28 * it.fs * TEXPT + 0.5 * it.lw;
@@ -2236,11 +2375,21 @@ function toAsy(doc, opt) {
   }
   for (i = 0; i < fnDefs.length; i++) L.push(fnDefs[i]);
 
-  var decl = [];
+  var decl = [], exLen = {};
+  // a point set at an exact length from another is written from that point, which must then be declared too
+  for (i = doc.objs.length - 1; i >= 0; i--) {
+    o = doc.objs[i];
+    if (o.t !== 'pt' || o.k !== 'dist' || !usedPts[o.id] || !o._g || !o._g.ok || !o.ex || !o.ex.len) continue;
+    var la = C.numberAsy(o.ex.len, o.len), base = by.get(o.a);
+    if (la && base && base._g && base._g.ok) { exLen[o.id] = la; usedPts[o.a] = 1; }
+  }
   for (i = 0; i < doc.objs.length; i++) {
     o = doc.objs[i];
     if (o.t !== 'pt' || !usedPts[o.id] || !o._g || !o._g.ok) continue;
-    decl.push({ s: 'pair ' + names.get(o.id) + ' = ' + xy(o._g.x, o._g.y) + ';' + note(pointNote(o)), id: o.id });
+    var where = o.k === 'free' ? xyOf(o, o._g.x, o._g.y)
+      : exLen[o.id] ? names.get(o.a) + ' + ' + (/[-+ ]/.test(exLen[o.id]) ? '(' + exLen[o.id] + ')' : exLen[o.id]) + '*dir(' + f(o.ang * 180 / PI) + ')'
+      : xy(o._g.x, o._g.y);
+    decl.push({ s: 'pair ' + names.get(o.id) + ' = ' + where + ';' + note(pointNote(o)), id: o.id });
   }
   function section(title, lines) {
     if (lines.items) lines = lines.items;
@@ -2266,14 +2415,17 @@ function toAsy(doc, opt) {
   section('lines and circles', strokes);
   section('points and names', dots);
   section('labels', texts);
-  var extra = String(S.extra || '').replace(/\s+$/, '');
-  if (extra) section('your extra code', extra.split('\n'));
+  var extra = String(S.extra || '').replace(/\s+$/, ''), extraAt = -1, extraLen = 0;
+  if (extra) { section('your own code (kept as written)', []); L.push(''); if (comments) L.push('// your own code (kept as written)'); extraAt = L.length; extraLen = extra.split('\n').length; L = L.concat(extra.split('\n')); }
 
   var head = S.format === 'latex' ? ['\\begin{center}', '\\begin{asy}'] : S.format === 'aops' ? ['[asy]'] : [];
   var tail = S.format === 'latex' ? ['\\end{asy}', '\\end{center}'] : S.format === 'aops' ? ['[/asy]'] : [];
   if (opt.map) {
     opt.map.length = 0;
     for (i = 0; i < L.length; i++) opt.map[i + head.length] = Lid[i] === undefined ? null : Lid[i];
+    // extra: [first line, number of lines] of the hand-written part; wrap: lines of the LaTeX or forum wrapper
+    opt.map.extra = extraAt < 0 ? null : [extraAt + head.length, extraLen];
+    opt.map.head = head.length; opt.map.tail = tail.length;
   }
   return head.concat(L, tail).join('\n') + '\n';
 }
@@ -2281,9 +2433,1619 @@ function toAsy(doc, opt) {
 C.ASY_COLORS = ASY_COLORS; C.EXTRA_COLORS = EXTRA_COLORS; C.HEX_BY_NAME = HEX_BY_NAME;
 C.hexRgb = hexRgb; C.rgbHex = rgbHex; C.tintHex = tintHex; C.colorLabel = colorLabel;
 C.FONTS = FONTS; C.fontById = fontById; C.fmt = fmt; C.texLabel = texLabel; C.pointTex = pointTex; C.uniTex = uniTex;
-C.varNames = varNames; C.dashPattern = dashPattern; C.adjustDash = adjustDash; C.autoDir = autoDir;
+C.varNames = varNames; C.varFromName = varFromName; C.dashPattern = dashPattern; C.adjustDash = adjustDash; C.autoDir = autoDir;
 C.labelItems = labelItems; C.labelBox = labelBox; C.estimateLabel = estimateLabel; C.angleMetrics = angleMetrics;
 C.pointCombined = pointCombined; C.midArrowTips = midArrowTips; C.figureScale = figureScale; C.axesRange = axesRange; C.describe = describe; C.toAsy = toAsy;
+})(AsyCore);
+
+/* ============================================================================
+   AsyPad core, part 3: a small Asymptote reader.
+   It runs the everyday part of the language (variables, arithmetic on numbers and pairs,
+   for and while loops, if, functions, arrays, draw, dot, label, fill) and gives back plain
+   shapes for the preview. It is not Asymptote; where a line is beyond it, it says so for
+   that line and carries on with the rest.
+   ========================================================================== */
+(function (C) {
+'use strict';
+
+var PI = C.PI, TAU = C.TAU, hyp = C.hyp;
+
+// kind: 'syntax' (cannot be read), 'error' (reads, but fails), 'unseen' (fine Asymptote the preview cannot show)
+function AsyError(msg, line, kind) { this.message = msg; this.line = line === undefined ? -1 : line; this.kind = kind || 'error'; }
+
+/* ---------- words ------------------------------------------------------------------------ */
+
+var OPS = ['--', '..', '++', '+=', '-=', '*=', '/=', '%=', '^=', '==', '!=', '<=', '>=', '&&', '||', '^^',
+  '+', '-', '*', '/', '^', '%', '#', '(', ')', '[', ']', '{', '}', ',', ';', ':', '=', '<', '>', '!', '.', '?', '&', '|'];
+
+function lex(src) {
+  var toks = [], i = 0, n = src.length, line = 0, c, m, j;
+  while (i < n) {
+    c = src.charAt(i);
+    if (c === '\n') { line++; i++; continue; }
+    if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
+    if (c === '/' && src.charAt(i + 1) === '/') { while (i < n && src.charAt(i) !== '\n') i++; continue; }
+    if (c === '/' && src.charAt(i + 1) === '*') {
+      j = src.indexOf('*/', i + 2); if (j < 0) j = n;
+      for (m = i; m < j; m++) if (src.charAt(m) === '\n') line++;
+      i = j + 2; continue;
+    }
+    if (c === '"' || c === "'") {
+      var s = '', l0 = line; j = i + 1;
+      while (j < n && src.charAt(j) !== c) {
+        if (src.charAt(j) === '\\' && j + 1 < n) {
+          var d = src.charAt(j + 1);
+          if (d === c) { s += c; j += 2; continue; }
+          if (c === "'") { s += d === 'n' ? '\n' : d === 't' ? '\t' : d; j += 2; continue; }
+          s += '\\' + d; j += 2; continue;                     // TeX backslashes stay as they are
+        }
+        if (src.charAt(j) === '\n') line++;
+        s += src.charAt(j++);
+      }
+      if (j >= n) throw new AsyError('This text is missing its closing quote', l0, 'syntax');
+      toks.push({ t: 'str', v: s, line: l0, pos: i, end: j + 1 });
+      i = j + 1; continue;
+    }
+    m = /^(?:\d+(?:\.(?!\.)\d*)?(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?)/.exec(src.slice(i, i + 40));
+    if (m) { toks.push({ t: 'num', v: parseFloat(m[0]), s: m[0], line: line, pos: i, end: i + m[0].length }); i += m[0].length; continue; }
+    m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i, i + 80));
+    if (m) { toks.push({ t: 'id', v: m[0], line: line, pos: i, end: i + m[0].length }); i += m[0].length; continue; }
+    for (j = 0; j < OPS.length; j++) if (src.substr(i, OPS[j].length) === OPS[j]) break;
+    if (j === OPS.length) throw new AsyError('Unexpected character ' + c, line, 'syntax');
+    toks.push({ t: 'op', v: OPS[j], line: line, pos: i, end: i + OPS[j].length });
+    i += OPS[j].length;
+  }
+  return toks;
+}
+
+// Cut a program into its top-level statements, so one bad line cannot hide the rest.
+function chunks(src) {
+  var toks, out = [], depth = 0, start = -1, sawAssign = false, i, t;
+  try { toks = lex(src); } catch (e) { return [{ text: src, pos: 0, end: src.length, line0: 0, line1: src.split('\n').length - 1, bad: e }]; }
+  function close(k) {
+    var a = toks[start], b = toks[k];
+    out.push({ text: src.slice(a.pos, b.end), pos: a.pos, end: b.end, line0: a.line, line1: b.line });
+    start = -1; sawAssign = false;
+  }
+  for (i = 0; i < toks.length; i++) {
+    t = toks[i];
+    if (start < 0) start = i;
+    if (t.t !== 'op') continue;
+    if (t.v === '(' || t.v === '[' || t.v === '{') depth++;
+    else if (t.v === ')' || t.v === ']') depth = Math.max(0, depth - 1);
+    else if (t.v === '=' && depth === 0) sawAssign = true;
+    else if (t.v === ';' && depth === 0) { if (!(toks[i + 1] && toks[i + 1].t === 'id' && toks[i + 1].v === 'else')) close(i); }
+    else if (t.v === '}') {
+      depth = Math.max(0, depth - 1);
+      var nx = toks[i + 1];
+      if (depth === 0 && !sawAssign && !(nx && ((nx.t === 'id' && nx.v === 'else') || (nx.t === 'op' && nx.v === ';')))) close(i);
+    }
+  }
+  if (start >= 0) close(toks.length - 1);
+  return out;
+}
+
+/* ---------- grammar ---------------------------------------------------------------------- */
+
+var TYPES = { int: 1, real: 1, pair: 1, path: 1, guide: 1, pen: 1, string: 1, bool: 1, transform: 1, Label: 1, void: 1, var: 1, marker: 1, arrowbar: 1, picture: 1, frame: 1, triple: 1 };
+
+function parse(src) {
+  var toks = lex(src), p = 0;
+  function isOp(v, k) { var t = toks[p + (k || 0)]; return !!t && t.t === 'op' && t.v === v; }
+  function isId(v, k) { var t = toks[p + (k || 0)]; return !!t && t.t === 'id' && (v === undefined || t.v === v); }
+  function here() { var t = toks[p] || toks[toks.length - 1]; return t ? t.line : 0; }
+  function show(t) { return t ? (t.t === 'str' ? 'the text "' + t.v + '"' : String(t.t === 'num' ? t.s : t.v)) : 'the end'; }
+  function fail(msg) { throw new AsyError(msg, here(), 'syntax'); }
+  function eat(v) { if (!isOp(v)) fail(toks[p] ? 'Expected ' + v + ' before ' + show(toks[p]) : 'Something is missing at the end: ' + v); return toks[p++]; }
+  function name() { if (!isId()) fail('A name was expected' + (toks[p] ? ' before ' + show(toks[p]) : '')); return toks[p++].v; }
+  function N(o) { o.line = here(); return o; }
+
+  // type name ...   or   type[] name ...
+  function typeAt(k) {
+    var t = toks[p + k]; if (!t || t.t !== 'id' || !TYPES[t.v]) return 0;
+    var j = k + 1;
+    while (isOp('[', j) && isOp(']', j + 1)) j += 2;
+    return isId(undefined, j) ? j : 0;
+  }
+  function dims() { var d = 0; while (isOp('[') && isOp(']', 1)) { p += 2; d++; } return d; }
+
+  function program() { var out = []; while (p < toks.length) out.push(statement()); return out; }
+  function block() { eat('{'); var body = []; while (!isOp('}')) { if (p >= toks.length) fail('A { is never closed'); body.push(statement()); } eat('}'); return body; }
+
+  function statement() {
+    var st = toks[p], s = statement1();
+    s.pos = st.pos; s.end = toks[p - 1].end; s.line = st.line; s.line1 = toks[p - 1].line;
+    return s;
+  }
+  function statement1() {
+    var s, t = toks[p];
+    if (isOp(';')) { p++; return { t: 'empty' }; }
+    if (isOp('{')) return { t: 'block', body: block() };
+    if (t.t === 'id') {
+      switch (t.v) {
+        case 'import': case 'access': case 'include': case 'from':
+          p++; s = { t: 'import', name: toks[p] && (toks[p].t === 'id' || toks[p].t === 'str') ? toks[p].v : '' };
+          while (p < toks.length && !isOp(';')) p++;
+          eat(';'); return s;
+        case 'for': return forLoop();
+        case 'while': p++; eat('('); s = { t: 'while', cond: expr() }; eat(')'); s.body = statement(); return s;
+        case 'do': fail('do ... while is not read here; use while or for');
+        case 'if':
+          p++; eat('('); s = { t: 'if', cond: expr() }; eat(')'); s.a = statement();
+          if (isId('else')) { p++; s.b = statement(); }
+          return s;
+        case 'return': p++; s = { t: 'return', e: isOp(';') ? null : expr() }; eat(';'); return s;
+        case 'break': p++; eat(';'); return { t: 'break' };
+        case 'continue': p++; eat(';'); return { t: 'continue' };
+      }
+      if (typeAt(0)) return decl(true);
+    }
+    s = { t: 'expr', e: expr() }; eat(';'); return s;
+  }
+  function forLoop() {
+    p++; eat('(');
+    var s;
+    if (typeAt(0) && isOp(':', typeAt(0) + 1)) {
+      p++; dims(); s = { t: 'forin', name: name() }; eat(':'); s.arr = expr(); eat(')'); s.body = statement(); return s;
+    }
+    s = { t: 'for', init: [], cond: null, step: [] };
+    if (typeAt(0)) s.init.push(decl(true));
+    else { while (!isOp(';')) { s.init.push({ t: 'expr', e: expr() }); if (isOp(',')) p++; else break; } eat(';'); }
+    if (!isOp(';')) s.cond = expr();
+    eat(';');
+    while (!isOp(')')) { s.step.push(expr()); if (isOp(',')) p++; else break; }
+    eat(')');
+    s.body = statement();
+    return s;
+  }
+  function init() {
+    if (!isOp('{')) return expr();
+    var a = N({ t: 'arr', items: [] }); p++;
+    while (!isOp('}')) { a.items.push(init()); if (isOp(',')) p++; else break; }
+    eat('}'); return a;
+  }
+  function decl(semi) {
+    var type = toks[p++].v, d = dims(), nm = name();
+    if (isOp('(')) {                                            // a function
+      var f = { t: 'func', name: nm, params: [], rtype: type };
+      p++;
+      while (!isOp(')')) {
+        if (isId('explicit')) p++;
+        if (!isId() ) fail('A type was expected in the list of ' + nm);
+        p++; dims();
+        var prm = { name: name(), def: null };
+        dims();
+        if (isOp('=')) { p++; prm.def = expr(); }
+        f.params.push(prm);
+        if (isOp(',')) p++; else break;
+      }
+      eat(')');
+      f.body = block();
+      return f;
+    }
+    var s = { t: 'decl', type: type, arr: d > 0, items: [] };
+    for (;;) {
+      var it = { name: nm, init: null, line: here() };
+      if (dims()) s.arr = true;
+      if (isOp('=')) { p++; it.init = init(); }
+      s.items.push(it);
+      if (isOp(',')) { p++; nm = name(); } else break;
+    }
+    if (semi) eat(';');
+    return s;
+  }
+
+  function expr() {
+    var st = toks[p]; if (!st) fail('Something is missing at the end');
+    var n = assign();
+    if (n.pos === undefined) n.pos = st.pos;
+    n.end = toks[p - 1].end;
+    return n;
+  }
+  function assign() {
+    var a = ternary(), t = toks[p];
+    if (t && t.t === 'op' && (t.v === '=' || t.v === '+=' || t.v === '-=' || t.v === '*=' || t.v === '/=' || t.v === '^=' || t.v === '%=')) {
+      p++; return N({ t: 'assign', op: t.v, target: a, value: assign() });
+    }
+    return a;
+  }
+  function ternary() {
+    var c = bin(0);
+    if (isOp('?')) { p++; var a = assign(); eat(':'); return N({ t: 'cond', c: c, a: a, b: assign() }); }
+    return c;
+  }
+  var LEVELS = [['||'], ['&&'], ['==', '!='], ['<', '>', '<=', '>='], ['--', '..', '^^'], ['+', '-'], ['*', '/', '%', '#']];
+  function bin(lv) {
+    if (lv === LEVELS.length) return unary();
+    var a = bin(lv + 1), t;
+    for (;;) {
+      t = toks[p];
+      if (!t || t.t !== 'op' || LEVELS[lv].indexOf(t.v) < 0) return a;
+      p++;
+      a = N({ t: 'bin', op: t.v, a: a, b: bin(lv + 1) });
+    }
+  }
+  function unary() {
+    var t = toks[p];
+    if (t && t.t === 'op') {
+      if (t.v === '-') { p++; return N({ t: 'neg', a: unary() }); }
+      if (t.v === '+') { p++; return unary(); }
+      if (t.v === '!') { p++; return N({ t: 'not', a: unary() }); }
+      if (t.v === '++' || t.v === '--') { p++; return N({ t: 'pre', op: t.v, target: unary() }); }
+    }
+    return power();
+  }
+  function power() {
+    var a = postfix();
+    if (isOp('^')) { p++; return N({ t: 'bin', op: '^', a: a, b: unary() }); }
+    return a;
+  }
+  function args() {
+    var list = [], named = {};
+    eat('(');
+    while (!isOp(')')) {
+      if (isId() && isOp('=', 1) && !isOp('==', 1)) { var nm = toks[p].v; p += 2; named[nm] = expr(); }
+      else list.push(expr());
+      if (isOp(',')) p++; else break;
+    }
+    eat(')');
+    return { list: list, named: named };
+  }
+  function postfix() {
+    var a = primary(), t;
+    for (;;) {
+      t = toks[p];
+      if (!t || t.t !== 'op') return a;
+      if (t.v === '(') { var ar = args(); a = N({ t: 'call', f: a, args: ar.list, named: ar.named }); }
+      else if (t.v === '[') { p++; var ix = expr(); eat(']'); a = N({ t: 'index', a: a, i: ix }); }
+      else if (t.v === '.' ) { p++; a = N({ t: 'mem', a: a, name: name() }); }
+      else if (t.v === '++') fail('Asymptote has no i++. Write ++i instead');
+      else return a;
+    }
+  }
+  function primary() {
+    var t = toks[p], n;
+    if (!t) fail('Something is missing at the end');
+    if (t.t === 'num') {
+      p++; n = N({ t: 'num', v: t.v, s: t.s });
+      var nx = toks[p];                                          // 2pi, 3cm, 2(1,0): a number runs straight into what it scales
+      if (nx && nx.pos === t.end && (nx.t === 'id' || (nx.t === 'op' && nx.v === '('))) return N({ t: 'bin', op: '*', a: n, b: postfix() });
+      return n;
+    }
+    if (t.t === 'str') { p++; return N({ t: 'str', v: t.v }); }
+    if (t.t === 'id') {
+      if (t.v === 'new') {
+        p++; name(); n = N({ t: 'arr', items: [] });
+        while (isOp('[')) { p++; if (!isOp(']')) expr(); eat(']'); }
+        if (isOp('{')) { p++; while (!isOp('}')) { n.items.push(init()); if (isOp(',')) p++; else break; } eat('}'); }
+        return n;
+      }
+      p++; return N({ t: 'id', v: t.v });
+    }
+    if (t.t === 'op' && t.v === '(') {
+      p++; var a = expr();
+      if (isOp(',')) {
+        p++; var b = expr();
+        if (isOp(',')) fail('Points here have two coordinates, not three');
+        eat(')'); return N({ t: 'pair', a: a, b: b });
+      }
+      eat(')'); return N({ t: 'paren', a: a });
+    }
+    fail('I cannot read ' + show(t) + ' here');
+  }
+  return program();
+}
+
+/* ---------- values ----------------------------------------------------------------------- */
+
+function isNum(v) { return typeof v === 'number'; }
+function isPair(v) { return !!v && typeof v === 'object' && typeof v.x === 'number' && typeof v.y === 'number' && !v.path && !v.pen; }
+function pr(x, y) { return { x: x, y: y }; }
+function mkPath(subs, chain, cyc) { return { path: true, subs: subs, chain: chain || null, cyc: !!cyc }; }
+function ptPath(z) { return mkPath([{ pcs: [], closed: false, s: pr(z.x, z.y), e: pr(z.x, z.y) }], [z]); }
+function pcStart(c) { return c.L ? pr(c.x0, c.y0) : pr(c.cx + c.r * Math.cos(c.a0), c.cy + c.r * Math.sin(c.a0)); }
+function pcEnd(c) { return c.L ? pr(c.x1, c.y1) : pr(c.cx + c.r * Math.cos(c.a0 + c.sw), c.cy + c.r * Math.sin(c.a0 + c.sw)); }
+function pcLen(c) { return c.L ? hyp(c.x1 - c.x0, c.y1 - c.y0) : Math.abs(c.sw) * c.r; }
+function pcAt(c, t) { return c.L ? pr(c.x0 + (c.x1 - c.x0) * t, c.y0 + (c.y1 - c.y0) * t) : pr(c.cx + c.r * Math.cos(c.a0 + c.sw * t), c.cy + c.r * Math.sin(c.a0 + c.sw * t)); }
+function arcPath(cx, cy, r, a0, sw) {
+  var c = { A: 1, cx: cx, cy: cy, r: r, a0: a0, sw: sw }, full = Math.abs(sw) >= TAU - 1e-12;
+  return mkPath([{ pcs: [c], closed: full, s: pcStart(c), e: pcEnd(c) }]);
+}
+function polyPath(pts, closed) {
+  var pcs = [], i;
+  for (i = 0; i + 1 < pts.length; i++) pcs.push({ L: 1, x0: pts[i].x, y0: pts[i].y, x1: pts[i + 1].x, y1: pts[i + 1].y });
+  if (closed && pts.length > 1) pcs.push({ L: 1, x0: pts[pts.length - 1].x, y0: pts[pts.length - 1].y, x1: pts[0].x, y1: pts[0].y });
+  return mkPath([{ pcs: pcs, closed: !!closed, s: pr(pts[0].x, pts[0].y), e: closed ? pr(pts[0].x, pts[0].y) : pr(pts[pts.length - 1].x, pts[pts.length - 1].y) }], pts.slice(), closed);
+}
+function joinPaths(a, b) {
+  if (!a.subs.length) return b;                                  // a path that has nothing in it yet
+  if (!b.subs.length) return a;
+  var la = a.subs[a.subs.length - 1], fb = b.subs[0], pcs = la.pcs.slice();
+  if (hyp(la.e.x - fb.s.x, la.e.y - fb.s.y) > 1e-12) pcs.push({ L: 1, x0: la.e.x, y0: la.e.y, x1: fb.s.x, y1: fb.s.y });
+  var sub = { pcs: pcs.concat(fb.pcs), closed: false, s: la.s, e: fb.e };
+  return mkPath(a.subs.slice(0, -1).concat([sub], b.subs.slice(1)), a.chain && b.chain && a.subs.length === 1 && b.subs.length === 1 ? a.chain.concat(b.chain) : null);
+}
+function closePath(a) {
+  if (!a.subs.length) return a;
+  var la = a.subs[a.subs.length - 1], pcs = la.pcs.slice();
+  if (hyp(la.e.x - la.s.x, la.e.y - la.s.y) > 1e-12) pcs.push({ L: 1, x0: la.e.x, y0: la.e.y, x1: la.s.x, y1: la.s.y });
+  return mkPath(a.subs.slice(0, -1).concat([{ pcs: pcs, closed: true, s: la.s, e: la.s }]), a.chain, true);
+}
+function allPieces(p) { var out = [], i; for (i = 0; i < p.subs.length; i++) out = out.concat(p.subs[i].pcs); return out; }
+function emptyPath() { return mkPath([], []); }
+function pathLen(p) { var s = 0, pc = allPieces(p), i; for (i = 0; i < pc.length; i++) s += pcLen(pc[i]); return s; }
+function relPoint(p, t) {
+  var pc = allPieces(p), L = pathLen(p), want = Math.max(0, Math.min(1, t)) * L, i, l;
+  if (!p.subs.length) return pr(0, 0);
+  if (!pc.length) return pr(p.subs[0].s.x, p.subs[0].s.y);
+  for (i = 0; i < pc.length; i++) { l = pcLen(pc[i]); if (want <= l || i === pc.length - 1) return pcAt(pc[i], l > 0 ? Math.min(1, want / l) : 0); want -= l; }
+  return pcEnd(pc[pc.length - 1]);
+}
+// node times as Asymptote counts them: a circle made by circle() has four
+function timePoint(p, t) {
+  var pc = allPieces(p);
+  if (!pc.length) return pr(p.subs[0].s.x, p.subs[0].s.y);
+  if (pc.length === 1 && pc[0].A && Math.abs(pc[0].sw) >= TAU - 1e-12) return pcAt(pc[0], t / 4);
+  var n = pc.length, closed = p.subs[0].closed && p.subs.length === 1;
+  if (closed) t = ((t % n) + n) % n; else t = Math.max(0, Math.min(n, t));
+  var i = Math.min(n - 1, Math.floor(t));
+  return pcAt(pc[i], t - i);
+}
+function tfPoint(T, z) { return pr(T[0] * z.x + T[1] * z.y + T[4], T[2] * z.x + T[3] * z.y + T[5]); }
+function tfMul(A, B) {   // A after B
+  return [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3],
+    A[0] * B[4] + A[1] * B[5] + A[4], A[2] * B[4] + A[3] * B[5] + A[5]];
+}
+function tfPath(T, p) {
+  var det = T[0] * T[3] - T[1] * T[2], k2 = T[0] * T[0] + T[2] * T[2], similar = Math.abs(k2 - (T[1] * T[1] + T[3] * T[3])) < 1e-9 * Math.max(1, k2) && Math.abs(T[0] * T[1] + T[2] * T[3]) < 1e-9 * Math.max(1, k2);
+  var subs = p.subs.map(function (s) {
+    var pcs = [];
+    s.pcs.forEach(function (c) {
+      var a, b, i;
+      if (c.L) { a = tfPoint(T, pr(c.x0, c.y0)); b = tfPoint(T, pr(c.x1, c.y1)); pcs.push({ L: 1, x0: a.x, y0: a.y, x1: b.x, y1: b.y }); }
+      else if (similar) {
+        var ctr = tfPoint(T, pr(c.cx, c.cy)), st = tfPoint(T, pcStart(c));
+        pcs.push({ A: 1, cx: ctr.x, cy: ctr.y, r: c.r * Math.sqrt(k2), a0: Math.atan2(st.y - ctr.y, st.x - ctr.x), sw: det < 0 ? -c.sw : c.sw });
+      } else {
+        var n = Math.max(8, Math.ceil(Math.abs(c.sw) / TAU * 72)); a = tfPoint(T, pcAt(c, 0));
+        for (i = 1; i <= n; i++) { b = tfPoint(T, pcAt(c, i / n)); pcs.push({ L: 1, x0: a.x, y0: a.y, x1: b.x, y1: b.y }); a = b; }
+      }
+    });
+    return { pcs: pcs, closed: s.closed, s: tfPoint(T, s.s), e: tfPoint(T, s.e) };
+  });
+  return mkPath(subs);
+}
+function angleOn(c, th) {   // is direction th on the arc, and where (0..1)
+  var d = c.sw >= 0 ? C.norm2pi(th - c.a0) : C.norm2pi(c.a0 - th), span = Math.abs(c.sw);
+  if (d <= span + 1e-9) return span > 0 ? Math.min(1, d / span) : 0;
+  if (TAU - d < 1e-9) return 0;
+  return -1;
+}
+function meet(a, b) {       // crossing points of two pieces, each with its place along a
+  var out = [], t, u, d, i;
+  if (a.L && b.L) {
+    var rx = a.x1 - a.x0, ry = a.y1 - a.y0, sx = b.x1 - b.x0, sy = b.y1 - b.y0, den = rx * sy - ry * sx;
+    if (Math.abs(den) < 1e-14) return out;
+    t = ((b.x0 - a.x0) * sy - (b.y0 - a.y0) * sx) / den; u = ((b.x0 - a.x0) * ry - (b.y0 - a.y0) * rx) / den;
+    if (t >= -1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) out.push({ t: t, x: a.x0 + rx * t, y: a.y0 + ry * t });
+    return out;
+  }
+  if (a.L !== b.L) {
+    var l = a.L ? a : b, c = a.L ? b : a, dx = l.x1 - l.x0, dy = l.y1 - l.y0, fx = l.x0 - c.cx, fy = l.y0 - c.cy;
+    var A = dx * dx + dy * dy, B = 2 * (fx * dx + fy * dy), Cc = fx * fx + fy * fy - c.r * c.r, disc = B * B - 4 * A * Cc;
+    if (A < 1e-20 || disc < -1e-12) return out;
+    disc = Math.sqrt(Math.max(0, disc));
+    var ts = disc < 1e-9 ? [-B / (2 * A)] : [(-B - disc) / (2 * A), (-B + disc) / (2 * A)];
+    for (i = 0; i < ts.length; i++) {
+      t = ts[i]; if (t < -1e-9 || t > 1 + 1e-9) continue;
+      var X = l.x0 + dx * t, Y = l.y0 + dy * t; u = angleOn(c, Math.atan2(Y - c.cy, X - c.cx));
+      if (u >= 0) out.push({ t: a.L ? t : u, x: X, y: Y });
+    }
+    return out;
+  }
+  d = hyp(b.cx - a.cx, b.cy - a.cy);
+  if (d < 1e-12 || d > a.r + b.r + 1e-9 || d < Math.abs(a.r - b.r) - 1e-9) return out;
+  var al = (a.r * a.r - b.r * b.r + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, a.r * a.r - al * al));
+  var mx = a.cx + al * (b.cx - a.cx) / d, my = a.cy + al * (b.cy - a.cy) / d, ox = -(b.cy - a.cy) / d * hh, oy = (b.cx - a.cx) / d * hh;
+  var cand = hh < 1e-9 ? [[mx, my]] : [[mx + ox, my + oy], [mx - ox, my - oy]];
+  for (i = 0; i < cand.length; i++) {
+    t = angleOn(a, Math.atan2(cand[i][1] - a.cy, cand[i][0] - a.cx)); u = angleOn(b, Math.atan2(cand[i][1] - b.cy, cand[i][0] - b.cx));
+    if (t >= 0 && u >= 0) out.push({ t: t, x: cand[i][0], y: cand[i][1] });
+  }
+  return out;
+}
+function meets(p, q) {
+  var a = allPieces(p), b = allPieces(q), out = [], i, j, k;
+  for (i = 0; i < a.length; i++) for (j = 0; j < b.length; j++) {
+    var m = meet(a[i], b[j]);
+    for (k = 0; k < m.length; k++) out.push({ at: i + m[k].t, x: m[k].x, y: m[k].y });
+  }
+  out.sort(function (u, v) { return u.at - v.at; });
+  return out.filter(function (z, n) { return n === 0 || hyp(z.x - out[n - 1].x, z.y - out[n - 1].y) > 1e-7; }).map(function (z) { return pr(z.x, z.y); });
+}
+
+function rgbHex(r, g, b) { function h(v) { v = Math.round(Math.max(0, Math.min(1, v)) * 255); return (v < 16 ? '0' : '') + v.toString(16); } return '#' + h(r) + h(g) + h(b); }
+function penAdd(a, b) { var o = { pen: true }, k; for (k in a) o[k] = a[k]; for (k in b) if (b[k] !== undefined) o[k] = b[k]; return o; }
+var UNITS = { bp: 1, pt: 72 / 72.27, cm: 72 / 2.54, mm: 7.2 / 2.54, inch: 72, inches: 72 };
+var DASHES = { solid: null, dashed: [8, 8], dotted: [0, 4], longdashed: [24, 8], dashdotted: [8, 8, 0, 8], longdashdotted: [24, 8, 0, 8] };
+
+/* ---------- the machine -------------------------------------------------------------------- */
+
+// opts: { lw, fs, dot (default sizes in bp and pt), vars: { name: value }, maxSteps }
+function machine(opts) {
+  opts = opts || {};
+  var lw0 = opts.lw || 0.5, fs0 = opts.fs || 12;
+  var G = Object.create(null), scopes = [G], prims = [], steps = 0, maxSteps = opts.maxSteps || 300000, depth = 0;
+  var defpen = { pen: true }, curLine = 0, siteLine = 0;
+  var BRK = { brk: 1 }, CNT = { cnt: 1 };
+
+  function err(msg, kind) { return new AsyError(msg, depth > 0 ? siteLine : curLine, kind); }
+  function unseen(what) { return err(what + ' is kept in your code, but this preview does not draw it', 'unseen'); }
+  function tick() { if (++steps > maxSteps) throw err('This runs too long to preview. Check that the loop comes to an end'); }
+  function lookup(nm) { for (var i = scopes.length - 1; i >= 0; i--) if (nm in scopes[i]) return scopes[i]; return null; }
+  function num(v, what) { if (isNum(v)) return v; if (v === true) return 1; if (v === false) return 0; throw err((what || 'A number') + ' was expected here'); }
+  function pair(v, what) { if (isPair(v)) return v; if (isNum(v)) return pr(v, 0); throw err((what || 'A point') + ' was expected here'); }
+  function path(v) { if (v && v.path) { if (!v.subs.length) throw err('This path has nothing in it yet'); return v; } if (isPair(v)) return ptPath(v); throw err('A path was expected here'); }
+
+  /* --- what the built-in names mean --- */
+  function def(nm, v) { G[nm] = v; }
+  function fn(nm, f) { G[nm] = { fn: f, name: nm }; }
+  function fns(names, f) { names.split(' ').forEach(function (n) { fn(n, f); }); }
+
+  def('pi', PI); def('true', true); def('false', false); def('infinity', Infinity); def('realMax', 1.7976931348623157e308);
+  def('dotfactor', (opts.dot || 6 * lw0) / lw0); def('markscalefactor', 0.03);
+  def('origin', pr(0, 0)); def('I', pr(0, 1));
+  (function () {
+    var cmp = { E: 0, N: 90, W: 180, S: 270, NE: 45, NW: 135, SW: 225, SE: 315, ENE: 22.5, NNE: 67.5, NNW: 112.5, WNW: 157.5, WSW: 202.5, SSW: 247.5, SSE: 292.5, ESE: 337.5 }, k;
+    for (k in cmp) def(k, pr(Math.round(Math.cos(cmp[k] * PI / 180) * 1e15) / 1e15, Math.round(Math.sin(cmp[k] * PI / 180) * 1e15) / 1e15));
+    def('up', pr(0, 1)); def('down', pr(0, -1)); def('left', pr(-1, 0)); def('right', pr(1, 0));
+    for (k in UNITS) def(k, UNITS[k]);
+    for (k in C.HEX_BY_NAME) def(k, { pen: true, col: C.HEX_BY_NAME[k] });
+    C.EXTRA_COLORS.forEach(function (e) { def(e[0], { pen: true, col: e[1] }); });
+    def('grey', G.gray);
+    for (k in DASHES) def(k, { pen: true, pat: DASHES[k] });
+    def('currentpen', { pen: true }); def('nullpen', { pen: true, inv: true }); def('invisible', { pen: true, inv: true });
+    def('unitcircle', arcPath(0, 0, 1, 0, TAU)); def('unitsquare', polyPath([pr(0, 0), pr(1, 0), pr(1, 1), pr(0, 1)], true));
+    def('UnFill', { filltype: 'UnFill' }); def('Fill', { filltype: 'Fill' }); def('NoFill', { filltype: 'NoFill' }); def('FillDraw', { filltype: 'Fill' });
+    def('SimpleHead', { head: 'simple' }); def('HookHead', { head: 'hook' }); def('TeXHead', { head: 'tex' }); def('DefaultHead', { head: '' });
+    def('CCW', true); def('CW', false); def('NoAlign', null); def('Center', pr(0, 0)); def('nomarker', null); def('None', null); def('currentpicture', null);
+  })();
+  [['Arrow', 'end'], ['EndArrow', 'end'], ['ArcArrow', 'end'], ['EndArcArrow', 'end'], ['BeginArrow', 'start'], ['BeginArcArrow', 'start'],
+    ['Arrows', 'both'], ['ArcArrows', 'both'], ['MidArrow', 'mid'], ['MidArcArrow', 'mid']].forEach(function (a) {
+    G[a[0]] = { arrow: a[1], name: a[0], fn: function (v) {
+      var o = { arrow: a[1] };
+      v.forEach(function (x) { if (x && x.head !== undefined) o.head = x.head; else if (isNum(x)) o.size = x; });
+      return o;
+    } };
+  });
+  [['StickIntervalMarker', 'stick'], ['CrossIntervalMarker', 'cross'], ['CircleBarIntervalMarker', 'circle'], ['TildeIntervalMarker', 'tilde']].forEach(function (m) {
+    fn(m[0], function (v, nd) {
+      var o = { marker: true, kind: m[1], n: v.length > 1 ? num(v[1]) : nd.n !== undefined ? num(nd.n) : 1 };
+      if (nd.size !== undefined) o.size = num(nd.size); else if (isNum(v[2])) o.size = v[2];
+      if (nd.space !== undefined) o.space = num(nd.space); else if (isNum(v[3])) o.space = v[3];
+      if (nd.p && nd.p.pen) o.pen = nd.p;
+      return o;
+    });
+  });
+
+  function deg(x) { return x * PI / 180; }
+  function math1(nm, f) { fn(nm, function (v) { return f(num(v[0])); }); }
+  [['sqrt', Math.sqrt], ['cbrt', Math.cbrt], ['exp', Math.exp], ['log', Math.log], ['log10', Math.log10], ['sin', Math.sin], ['cos', Math.cos], ['tan', Math.tan],
+    ['asin', Math.asin], ['acos', Math.acos], ['floor', Math.floor], ['ceil', Math.ceil], ['round', Math.round], ['sgn', Math.sign],
+    ['Sin', function (x) { return Math.sin(deg(x)); }], ['Cos', function (x) { return Math.cos(deg(x)); }], ['Tan', function (x) { return Math.tan(deg(x)); }],
+    ['aSin', function (x) { return Math.asin(x) / PI * 180; }], ['aCos', function (x) { return Math.acos(x) / PI * 180; }], ['aTan', function (x) { return Math.atan(x) / PI * 180; }],
+    ['radians', deg], ['Degrees', function (x) { return x * 180 / PI; }]].forEach(function (m) { math1(m[0], m[1]); });
+  fn('atan', function (v) { return Math.atan(num(v[0])); });
+  fn('atan2', function (v) { return Math.atan2(num(v[0]), num(v[1])); });
+  fn('aTan2', function (v) { return Math.atan2(num(v[0]), num(v[1])) * 180 / PI; });
+  fn('fmod', function (v) { return num(v[0]) % num(v[1]); });
+  fn('quotient', function (v) { return Math.floor(num(v[0]) / num(v[1])); });
+  function minmax(nm, f) { fn(nm, function (v) { var a = v.length === 1 && Array.isArray(v[0]) ? v[0] : v; return f.apply(null, a.map(function (x) { return num(x); })); }); }
+  minmax('min', Math.min); minmax('max', Math.max);
+  fn('sum', function (v) { return (v[0] || []).reduce(function (s, x) { return s + num(x); }, 0); });
+  fn('abs', function (v) { return isPair(v[0]) ? hyp(v[0].x, v[0].y) : Math.abs(num(v[0])); });
+  fn('length', function (v) {
+    if (isPair(v[0])) return hyp(v[0].x, v[0].y);
+    if (typeof v[0] === 'string') return v[0].length;
+    if (v[0] && v[0].path) { var pc = allPieces(v[0]); return pc.length === 1 && pc[0].A && Math.abs(pc[0].sw) >= TAU - 1e-12 ? 4 : pc.length; }
+    throw err('length needs a point, a path or some text');
+  });
+  fn('arclength', function (v) { return pathLen(path(v[0])); });
+  fn('unit', function (v) { var z = pair(v[0]), l = hyp(z.x, z.y); return l > 0 ? pr(z.x / l, z.y / l) : pr(0, 0); });
+  fn('xpart', function (v) { return pair(v[0]).x; }); fn('ypart', function (v) { return pair(v[0]).y; });
+  fn('conj', function (v) { var z = pair(v[0]); return pr(z.x, -z.y); });
+  fn('expi', function (v) { return pr(Math.cos(num(v[0])), Math.sin(num(v[0]))); });
+  fn('angle', function (v) { var z = pair(v[0]); return Math.atan2(z.y, z.x); });
+  fn('degrees', function (v) { if (isNum(v[0])) return v[0] * 180 / PI; var z = pair(v[0]), d = Math.atan2(z.y, z.x) * 180 / PI; return d < 0 ? d + 360 : d; });
+  fn('dir', function (v) {
+    if (isNum(v[0])) return pr(Math.cos(deg(v[0])), Math.sin(deg(v[0])));
+    if (isPair(v[0])) return G.unit.fn(v);
+    throw unseen('dir of a path');
+  });
+  fn('interp', function (v) {
+    if (isNum(v[0])) return v[0] + (num(v[1]) - v[0]) * num(v[2]);
+    var a = pair(v[0]), b = pair(v[1]), t = num(v[2]), z = pr(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+    if (a.ref !== undefined && b.ref !== undefined) z.cut = { a: a.ref, b: b.ref, t: t };
+    return z;
+  });
+  fn('midpoint', function (v) {
+    var p = path(v[0]), z = relPoint(p, 0.5);
+    if (p.chain && p.chain.length === 2 && p.chain[0].ref !== undefined && p.chain[1].ref !== undefined) z.mid = [p.chain[0].ref, p.chain[1].ref];
+    return z;
+  });
+  fns('relpoint waypoint', function (v) { return relPoint(path(v[0]), num(v[1])); });
+  fn('point', function (v) { return timePoint(path(v[0]), num(v[1])); });
+  fn('beginpoint', function (v) { var s = path(v[0]).subs[0].s; return pr(s.x, s.y); });
+  fn('endpoint', function (v) { var p = path(v[0]), e = p.subs[p.subs.length - 1].e; return pr(e.x, e.y); });
+  fn('reverse', function (v) {
+    var p = path(v[0]);
+    return mkPath(p.subs.slice().reverse().map(function (s) {
+      return { closed: s.closed, s: s.e, e: s.s, pcs: s.pcs.slice().reverse().map(function (c) { return c.L ? { L: 1, x0: c.x1, y0: c.y1, x1: c.x0, y1: c.y0 } : { A: 1, cx: c.cx, cy: c.cy, r: c.r, a0: c.a0 + c.sw, sw: -c.sw }; }) };
+    }));
+  });
+  function lineMeet(a, b, c, d) {
+    var rx = b.x - a.x, ry = b.y - a.y, sx = d.x - c.x, sy = d.y - c.y, den = rx * sy - ry * sx;
+    if (Math.abs(den) < 1e-14) throw err('These two lines are parallel, so they never meet');
+    var t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / den;
+    return pr(a.x + rx * t, a.y + ry * t);
+  }
+  fn('extension', function (v) { return lineMeet(pair(v[0]), pair(v[1]), pair(v[2]), pair(v[3])); });
+  fns('intersectionpoints IPs', function (v) { return meets(path(v[0]), path(v[1])); });
+  fns('intersectionpoint IP', function (v) { var m = meets(path(v[0]), path(v[1])); if (!m.length) throw err('These two paths do not cross'); return m[0]; });
+  function footOf(p, a, b) { var dx = b.x - a.x, dy = b.y - a.y, t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1); return pr(a.x + dx * t, a.y + dy * t); }
+  fn('foot', function (v) { return footOf(pair(v[0]), pair(v[1]), pair(v[2])); });
+  function tri(v) { return [pair(v[0]), pair(v[1]), pair(v[2])]; }
+  function circum(t) { var c = C.circumcircle(t[0].x, t[0].y, t[1].x, t[1].y, t[2].x, t[2].y); if (!c) throw err('These three points are in a line'); return c; }
+  function inC(t) {
+    var a = hyp(t[1].x - t[2].x, t[1].y - t[2].y), b = hyp(t[0].x - t[2].x, t[0].y - t[2].y), c = hyp(t[0].x - t[1].x, t[0].y - t[1].y), s = a + b + c;
+    var x = (a * t[0].x + b * t[1].x + c * t[2].x) / s, y = (a * t[0].y + b * t[1].y + c * t[2].y) / s;
+    var area = Math.abs((t[1].x - t[0].x) * (t[2].y - t[0].y) - (t[2].x - t[0].x) * (t[1].y - t[0].y)) / 2;
+    return { x: x, y: y, r: 2 * area / s };
+  }
+  fn('circumcenter', function (v) { var c = circum(tri(v)); return pr(c.x, c.y); });
+  fn('circumradius', function (v) { return circum(tri(v)).r; });
+  fn('circumcircle', function (v) { var c = circum(tri(v)); return arcPath(c.x, c.y, c.r, 0, TAU); });
+  fn('incenter', function (v) { var c = inC(tri(v)); return pr(c.x, c.y); });
+  fn('inradius', function (v) { return inC(tri(v)).r; });
+  fn('incircle', function (v) { var c = inC(tri(v)); return arcPath(c.x, c.y, c.r, 0, TAU); });
+  fn('centroid', function (v) { var t = tri(v); return pr((t[0].x + t[1].x + t[2].x) / 3, (t[0].y + t[1].y + t[2].y) / 3); });
+  fn('orthocenter', function (v) { var t = tri(v), c = circum(t); return pr(t[0].x + t[1].x + t[2].x - 2 * c.x, t[0].y + t[1].y + t[2].y - 2 * c.y); });
+  fn('rightanglemark', function (v) {
+    var a = pair(v[0]), b = pair(v[1]), c = pair(v[2]), s = (isNum(v[3]) ? v[3] : 8) * num(lookup('markscalefactor').markscalefactor);
+    var u = G.unit.fn([pr(a.x - b.x, a.y - b.y)]), w = G.unit.fn([pr(c.x - b.x, c.y - b.y)]);
+    return polyPath([pr(b.x + s * u.x, b.y + s * u.y), pr(b.x + s * (u.x + w.x), b.y + s * (u.y + w.y)), pr(b.x + s * w.x, b.y + s * w.y)], false);
+  });
+  fn('anglemark', function (v) {
+    var a = pair(v[0]), b = pair(v[1]), c = pair(v[2]), r = (isNum(v[3]) ? v[3] : 8) * num(lookup('markscalefactor').markscalefactor);
+    var a0 = Math.atan2(a.y - b.y, a.x - b.x), sw = C.norm2pi(Math.atan2(c.y - b.y, c.x - b.x) - a0);
+    return arcPath(b.x, b.y, r, a0, sw);
+  });
+
+  fn('circle', function (v) { var c = pair(v[0], 'A centre'), r = num(v[1], 'A radius'); if (!(r > 0)) throw err('A circle needs a radius above zero'); return arcPath(c.x, c.y, r, 0, TAU); });
+  fn('arc', function (v) {
+    var c = pair(v[0], 'A centre');
+    if (isPair(v[1])) {
+      var a = v[1], b = pair(v[2]), a0 = Math.atan2(a.y - c.y, a.x - c.x), a1 = Math.atan2(b.y - c.y, b.x - c.x), ccw = v[3] !== false;
+      var sw = ccw ? C.norm2pi(a1 - a0) : -C.norm2pi(a0 - a1);
+      return arcPath(c.x, c.y, hyp(a.x - c.x, a.y - c.y), a0, sw);
+    }
+    return arcPath(c.x, c.y, num(v[1], 'A radius'), deg(num(v[2])), deg(num(v[3]) - num(v[2])));
+  });
+  fn('ellipse', function (v) {
+    var c = pair(v[0]), a = num(v[1]), b = num(v[2]), pts = [], i;
+    for (i = 0; i < 72; i++) pts.push(pr(c.x + a * Math.cos(i * TAU / 72), c.y + b * Math.sin(i * TAU / 72)));
+    return polyPath(pts, true);
+  });
+  fn('box', function (v) { var a = pair(v[0]), b = pair(v[1]); return polyPath([pr(a.x, a.y), pr(b.x, a.y), pr(b.x, b.y), pr(a.x, b.y)], true); });
+  fn('polygon', function (v) { var n = Math.round(num(v[0])), pts = [], i; if (n < 3 || n > 500) throw err('polygon needs between 3 and 500 sides'); for (i = 0; i < n; i++) pts.push(pr(Math.cos(TAU * (i + 0.5) / n - PI / 2), Math.sin(TAU * (i + 0.5) / n - PI / 2))); return polyPath(pts, true); });
+  fn('graph', function (v, nd) {
+    var f = v[0], a = num(v[1]), b = num(v[2]), n = Math.round(isNum(v[3]) ? v[3] : nd.n !== undefined ? num(nd.n) : 100), pts = [], i;
+    if (!f || !f.fn) throw unseen('This kind of graph');
+    n = Math.max(1, Math.min(2000, n));
+    for (i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = call(f, [x], {}); if (isNum(y) && isFinite(y)) pts.push(pr(x, y)); else if (isPair(y)) pts.push(y); }
+    if (pts.length < 2) throw err('This graph has no points to draw');
+    return polyPath(pts, false);
+  });
+
+  function tf(a, b, c, d, e, f) { return { tf: [a, b, c, d, e, f] }; }
+  fn('identity', function () { return tf(1, 0, 0, 1, 0, 0); });
+  fn('shift', function (v) { return isPair(v[0]) ? tf(1, 0, 0, 1, v[0].x, v[0].y) : tf(1, 0, 0, 1, num(v[0]), v.length > 1 ? num(v[1]) : 0); });
+  fn('scale', function (v) { return tf(num(v[0]), 0, 0, v.length > 1 ? num(v[1]) : num(v[0]), 0, 0); });
+  fn('xscale', function (v) { return tf(num(v[0]), 0, 0, 1, 0, 0); }); fn('yscale', function (v) { return tf(1, 0, 0, num(v[0]), 0, 0); });
+  fn('rotate', function (v) {
+    var a = deg(num(v[0])), c = Math.cos(a), s = Math.sin(a), z = v.length > 1 ? pair(v[1]) : pr(0, 0);
+    return tf(c, -s, s, c, z.x - c * z.x + s * z.y, z.y - s * z.x - c * z.y);
+  });
+  fn('reflect', function (v) {
+    var a = pair(v[0]), b = pair(v[1]), dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy; if (!l) throw err('reflect needs two different points');
+    var c = (dx * dx - dy * dy) / l, s = 2 * dx * dy / l;
+    return tf(c, s, s, -c, a.x - c * a.x - s * a.y, a.y - s * a.x + c * a.y);
+  });
+
+  fn('rgb', function (v) {
+    if (typeof v[0] === 'string') { var h = v[0].replace(/^#/, ''); if (!/^[0-9a-fA-F]{6}$/.test(h)) throw err('rgb("...") needs six hex digits'); return { pen: true, col: '#' + h.toLowerCase() }; }
+    return { pen: true, col: rgbHex(num(v[0]), num(v[1]), num(v[2])) };
+  });
+  fns('gray grey', function (v) { var g = num(v[0]); return { pen: true, col: rgbHex(g, g, g) }; });
+  fn('cmyk', function (v) { var k = num(v[3]); return { pen: true, col: rgbHex((1 - num(v[0])) * (1 - k), (1 - num(v[1])) * (1 - k), (1 - num(v[2])) * (1 - k)) }; });
+  fn('linewidth', function (v) { return { pen: true, w: num(v[0], 'A width') }; });
+  fn('linetype', function (v) {
+    var a = typeof v[0] === 'string' ? v[0].trim().split(/\s+/).map(Number) : Array.isArray(v[0]) ? v[0].map(function (x) { return num(x); }) : null;
+    if (!a || a.some(isNaN)) throw err('linetype needs a list of dash lengths');
+    return { pen: true, pat: a.length ? a : null };
+  });
+  fn('fontsize', function (v) { return { pen: true, fs: Math.round(num(v[0]) / UNITS.pt * 1e6) / 1e6 }; });
+  fn('opacity', function (v) { return { pen: true, op: num(v[0]) }; });
+  fns('linecap linejoin miterlimit fontcommand font fillrule basealign overwrite makepen', function () { return { pen: true }; });
+  fn('defaultpen', function (v) { if (v[0] && v[0].pen) defpen = penAdd(defpen, v[0]); return defpen; });
+
+  fn('string', function (v) { return fmtNum(v[0], isNum(v[1]) ? v[1] : 6); });
+  fn('format', function (v) {
+    var f = String(v[0]), x = v[1];
+    return f.replace(/%(?:\.(\d+))?([dfges])/, function (m, pp, k) {
+      if (k === 's') return String(x);
+      if (k === 'd') return String(Math.round(num(x)));
+      if (k === 'f') return num(x).toFixed(pp === undefined ? 6 : +pp);
+      return fmtNum(x, pp === undefined ? 6 : +pp);
+    });
+  });
+  function fmtNum(x, digits) {
+    if (typeof x === 'string') return x;
+    if (isPair(x)) return '(' + fmtNum(x.x, digits) + ',' + fmtNum(x.y, digits) + ')';
+    if (x === true || x === false) return String(x);
+    if (!isNum(x)) throw err('string needs a number');
+    return String(parseFloat(x.toPrecision(Math.max(1, Math.min(15, digits)))));
+  }
+  fn('Label', function (v, nd) {
+    var o = { label: true, s: typeof v[0] === 'string' ? v[0] : '' }, i;
+    for (i = 1; i < v.length; i++) { if (v[i] && v[i].pen) o.pen = v[i]; else if (isPair(v[i])) o.align = v[i]; }
+    if (nd.align && isPair(nd.align)) o.align = nd.align;
+    if (nd.p && nd.p.pen) o.pen = nd.p;
+    return o;
+  });
+  fns('sequence', function (v) { var a = [], i, n = Math.round(num(v[0])); for (i = 0; i < Math.min(n, 100000); i++) a.push(i); return a; });
+  fn('array', function (v) { var a = [], i, n = Math.round(num(v[0])); for (i = 0; i < Math.min(n, 100000); i++) a.push(v[1]); return a; });
+  fn('copy', function (v) { return Array.isArray(v[0]) ? v[0].slice() : v[0]; });
+  fn('write', function () { return null; });
+  fns('size unitsize usepackage texpreamble settings viewportsize', function () { return null; });
+  ['xaxis', 'yaxis', 'axes', 'xtick', 'ytick', 'xlimits', 'ylimits', 'limits', 'clip', 'add', 'shipout', 'markangle', 'pathticks', 'layer', 'erase', 'tick', 'arrow', 'bar',
+    'unitrand', 'rand', 'srand', 'Ticks', 'LeftTicks', 'RightTicks', 'NoTicks', 'radialshade', 'axialshade', 'latticeshade', 'draw3', 'attach', 'legend', 'newpage',
+    'subpath', 'cut', 'buildcycle', 'curve', 'bezier', 'postcontrol', 'precontrol', 'dirtime', 'times', 'intersect', 'windingnumber', 'inside', 'D', 'MP', 'DPA', 'MC', 'CR', 'CP', 'OP', 'Drawing', 'pathpen', 'pointpen']
+    .forEach(function (n) { fn(n, function () { throw unseen(n); }); });
+
+  /* --- drawing --- */
+  function penOf(p) {
+    var q = penAdd(defpen, p || {});
+    return { col: q.col || '#000000', w: q.w === undefined ? lw0 : q.w, hasW: q.w !== undefined, pat: q.pat || null, op: q.op === undefined ? 1 : q.op, fs: q.fs === undefined ? fs0 : q.fs, inv: !!q.inv };
+  }
+  function sortArgs(v, nd) {
+    var o = { label: null, geo: [], pens: [], align: undefined, arrow: null, marker: null, fill: null }, i, x;
+    for (i = 0; i < v.length; i++) {
+      x = v[i];
+      if (typeof x === 'string') { if (o.label === null) o.label = { s: x }; }
+      else if (x === null || x === undefined) continue;
+      else if (x.label) o.label = x;
+      else if (x.pen) o.pens.push(x);
+      else if (x.arrow) o.arrow = x;
+      else if (x.marker) o.marker = x;
+      else if (x.filltype) o.fill = x.filltype;
+      else if (x.path || Array.isArray(x)) o.geo.push(x);
+      else if (isPair(x)) { if (o.geo.length) o.align = x; else o.geo.push(x); }
+    }
+    if (nd.p && nd.p.pen) o.pens.push(nd.p);
+    if (nd.L !== undefined) o.label = typeof nd.L === 'string' ? { s: nd.L } : nd.L;
+    if (nd.arrow && nd.arrow.arrow) o.arrow = nd.arrow;
+    if (nd.marker && nd.marker.marker) o.marker = nd.marker;
+    if (nd.align !== undefined && isPair(nd.align)) o.align = nd.align;
+    if (nd.filltype && nd.filltype.filltype) o.fill = nd.filltype.filltype;
+    if (o.label && o.label.align && o.align === undefined) o.align = o.label.align;
+    return o;
+  }
+  function push(pm) { if (prims.length >= 6000) throw err('This draws more than the preview can hold'); pm.line = depth > 0 ? siteLine : curLine; prims.push(pm); }
+  function addLabel(L, z, align, pen, dflt, unfill) {
+    if (!L || !L.s) return;
+    var q = penOf(L.pen ? penAdd(pen || {}, L.pen) : pen), a = align === undefined || align === null ? dflt : align, dir = null, dist = 1;
+    if (a && (a.x || a.y)) { dir = Math.atan2(a.y, a.x) * 180 / PI; dist = hyp(a.x, a.y); }
+    push({ k: 'label', tex: L.s, x: z.x, y: z.y, dir: dir, dist: dist, col: q.col, fs: q.fs, lw: q.hasW ? q.w : lw0, unfill: !!unfill });
+  }
+  function eachPath(g, f) { if (Array.isArray(g)) g.forEach(function (x) { eachPath(x, f); }); else f(path(g)); }
+  fn('draw', function (v, nd) {
+    var a = sortArgs(v, nd), pen = a.pens.reduce(penAdd, { pen: true });
+    if (!a.geo.length) throw err('draw needs a path, such as A--B or circle(O, 2)');
+    eachPath(a.geo[0], function (p) {
+      var q = penOf(pen);
+      if (!q.inv || a.marker) push({ k: 'path', subs: p.subs, pen: q, stroke: !q.inv, fill: null, ar: a.arrow, mk: a.marker });
+      if (a.label) addLabel(a.label, relPoint(p, 0.5), a.align, pen, undefined);
+    });
+    return null;
+  });
+  fn('fill', function (v, nd) {
+    var a = sortArgs(v, nd), pen = a.pens.reduce(penAdd, { pen: true });
+    if (!a.geo.length) throw err('fill needs a closed path, such as A--B--C--cycle');
+    eachPath(a.geo[0], function (p) { var q = penOf(pen); push({ k: 'path', subs: p.subs, pen: q, stroke: false, fill: q.col, fo: q.op }); });
+    return null;
+  });
+  fn('unfill', function (v) { eachPath(v[0], function (p) { push({ k: 'path', subs: p.subs, pen: penOf({}), stroke: false, fill: '#ffffff', fo: 1 }); }); return null; });
+  fn('filldraw', function (v, nd) {
+    var a = sortArgs(v, nd), fp = nd.fillpen && nd.fillpen.pen ? nd.fillpen : a.pens[0] || { pen: true }, dp = nd.drawpen && nd.drawpen.pen ? nd.drawpen : a.pens[1] || { pen: true };
+    if (!a.geo.length) throw err('filldraw needs a closed path');
+    eachPath(a.geo[0], function (p) { var f = penOf(fp), d = penOf(dp); push({ k: 'path', subs: p.subs, pen: d, stroke: !d.inv, fill: f.col, fo: f.op }); });
+    return null;
+  });
+  fn('dot', function (v, nd) {
+    if (v.length === 2 && isPair(v[0]) && isPair(v[1]) && !nd.p) return v[0].x * v[1].x + v[0].y * v[1].y;      // the dot product
+    var a = sortArgs(v, nd), pen = a.pens.reduce(penAdd, { pen: true }), q = penOf(pen), g = a.geo[0];
+    if (g === undefined) throw err('dot needs a point');
+    var d = q.hasW ? q.w : num(lookup('dotfactor').dotfactor) * lw0, pts = [];
+    (function gather(x) {
+      if (Array.isArray(x)) x.forEach(gather);
+      else if (isPair(x)) pts.push(x);
+      else if (x && x.path) x.subs.forEach(function (s) { pts.push(s.s); s.pcs.forEach(function (c, i) { if (!(s.closed && i === s.pcs.length - 1)) pts.push(pcEnd(c)); }); });
+    })(g);
+    pts.forEach(function (z) { push({ k: 'dot', x: z.x, y: z.y, d: d, col: q.col, open: a.fill === 'UnFill' }); });
+    if (a.label && pts.length) addLabel(a.label, pts[0], a.align, penAdd(pen, { w: d }), pr(1, 0));
+    return null;
+  });
+  fn('label', function (v, nd) {
+    var a = sortArgs(v, nd), pen = a.pens.reduce(penAdd, { pen: true }), g = a.geo[0];
+    if (!a.label) throw err('label needs some text in quotes');
+    if (g === undefined) throw err('label needs a place, such as a point');
+    addLabel(a.label, g.path ? relPoint(g, 0.5) : pair(g), a.align, pen, undefined, a.fill === 'UnFill');
+    return null;
+  });
+
+  /* --- running --- */
+  function call(f, v, nd) {
+    if (!f || !f.fn) throw err('This is not something that can be called');
+    if (typeof f.fn === 'function') return f.fn(v, nd || {});
+    var u = f.fn, local = Object.create(null), i, r;
+    if (depth === 0) siteLine = curLine;
+    if (++depth > 200) { depth = 0; throw err('This function calls itself too deeply'); }
+    var keepLine = curLine;
+    scopes.push(local);
+    try {
+      for (i = 0; i < u.params.length; i++) {
+        var pm = u.params[i];
+        if (i < v.length) local[pm.name] = v[i];
+        else if (nd && pm.name in nd) local[pm.name] = nd[pm.name];
+        else if (pm.def) local[pm.name] = ev(pm.def);
+        else throw err(u.name + ' needs a value for ' + pm.name);
+      }
+      r = execAll(u.body);
+    } finally { scopes.pop(); depth--; curLine = keepLine; }
+    return r && r.ret !== undefined ? r.ret : null;
+  }
+
+  function arith(op, a, b) {
+    var an = isNum(a), bn = isNum(b), ap = isPair(a), bp = isPair(b);
+    if (typeof a === 'boolean') { a = a ? 1 : 0; an = true; }
+    if (typeof b === 'boolean') { b = b ? 1 : 0; bn = true; }
+    switch (op) {
+      case '+':
+        if (an && bn) return a + b;
+        if (typeof a === 'string' || typeof b === 'string') return (typeof a === 'string' ? a : fmtNum(a, 6)) + (typeof b === 'string' ? b : fmtNum(b, 6));
+        if ((ap || an) && (bp || bn)) { a = pair(a); b = pair(b); return pr(a.x + b.x, a.y + b.y); }
+        if (a && a.pen && b && b.pen) return penAdd(a, b);
+        if (a && a.pen && bn) return penAdd(a, { w: b });
+        break;
+      case '-':
+        if (an && bn) return a - b;
+        if ((ap || an) && (bp || bn)) { a = pair(a); b = pair(b); return pr(a.x - b.x, a.y - b.y); }
+        break;
+      case '*':
+        if (an && bn) return a * b;
+        if (an && bp) return pr(a * b.x, a * b.y);
+        if (ap && bn) return pr(a.x * b, a.y * b);
+        if (ap && bp) return pr(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x);
+        if (a && a.tf) {
+          if (bp) return tfPoint(a.tf, b);
+          if (b && b.path) return tfPath(a.tf, b);
+          if (b && b.tf) return { tf: tfMul(a.tf, b.tf) };
+          if (Array.isArray(b)) return b.map(function (x) { return arith('*', a, x); });
+          if (bn) return tfPoint(a.tf, pr(b, 0));
+        }
+        if (an && b && b.pen) return b.col ? penAdd(b, { col: scaleHex(b.col, a) }) : b;
+        if (a && a.pen && bn) return arith('*', b, a);
+        break;
+      case '/':
+        if (an && bn) { if (b === 0) throw err('Division by zero'); return a / b; }
+        if (ap && bn) { if (b === 0) throw err('Division by zero'); return pr(a.x / b, a.y / b); }
+        if ((ap || an) && bp) { a = pair(a); var m = b.x * b.x + b.y * b.y; if (!m) throw err('Division by zero'); return pr((a.x * b.x + a.y * b.y) / m, (a.y * b.x - a.x * b.y) / m); }
+        break;
+      case '%': if (an && bn) { if (b === 0) throw err('Division by zero'); return ((a % b) + b) % b; } break;
+      case '#': if (an && bn) { if (b === 0) throw err('Division by zero'); return Math.floor(a / b); } break;
+      case '^':
+        if (an && bn) return Math.pow(a, b);
+        if (ap && bn && b === Math.round(b) && b >= 0 && b < 64) { var z = pr(1, 0), i; for (i = 0; i < b; i++) z = pr(z.x * a.x - z.y * a.y, z.x * a.y + z.y * a.x); return z; }
+        break;
+    }
+    throw err('I cannot work out ' + kindOf(a) + ' ' + op + ' ' + kindOf(b));
+  }
+  function scaleHex(hex, k) { var c = C.hexRgb(hex); return rgbHex(c[0] / 255 * k, c[1] / 255 * k, c[2] / 255 * k); }
+  function kindOf(v) {
+    return isNum(v) ? 'a number' : isPair(v) ? 'a point' : typeof v === 'string' ? 'text' : v && v.path ? 'a path' : v && v.pen ? 'a pen' : v && v.tf ? 'a transform' : Array.isArray(v) ? 'a list' : v === null || v === undefined ? 'nothing' : 'that';
+  }
+  function same(a, b) { return isPair(a) && isPair(b) ? a.x === b.x && a.y === b.y : a === b; }
+
+  function ev(n) {
+    var a, b, s, v, i;
+    curLine = n.line;
+    switch (n.t) {
+      case 'num': return n.v;
+      case 'str': return n.v;
+      case 'paren': return ev(n.a);
+      case 'pair': return pr(num(ev(n.a), 'A number for x'), num(ev(n.b), 'A number for y'));
+      case 'id':
+        if (n.v === 'cycle') return { cycle: true };
+        s = lookup(n.v);
+        if (!s) throw err('I do not know what ' + n.v + ' is. Is it spelt right, and set before this line?');
+        return s[n.v];
+      case 'neg': a = ev(n.a); if (isNum(a)) return -a; if (isPair(a)) return pr(-a.x, -a.y); throw err('I cannot take minus ' + kindOf(a));
+      case 'not': return !truth(ev(n.a));
+      case 'cond': return truth(ev(n.c)) ? ev(n.a) : ev(n.b);
+      case 'arr': return n.items.map(ev);
+      case 'bin':
+        if (n.op === '&&') return truth(ev(n.a)) && truth(ev(n.b));
+        if (n.op === '||') return truth(ev(n.a)) || truth(ev(n.b));
+        a = ev(n.a); b = ev(n.b); curLine = n.line;
+        switch (n.op) {
+          case '--':
+            if (b && b.cycle) return closePath(path(a));
+            if (a && a.path && !a.subs.length) return path(b);
+            return joinPaths(path(a), path(b));
+          case '^^': a = path(a); b = path(b); return mkPath(a.subs.concat(b.subs));
+          case '..': throw unseen('A curved join (..)');
+          case '==': return same(a, b);
+          case '!=': return !same(a, b);
+          case '<': return num(a) < num(b);
+          case '>': return num(a) > num(b);
+          case '<=': return num(a) <= num(b);
+          case '>=': return num(a) >= num(b);
+        }
+        return arith(n.op, a, b);
+      case 'assign':
+        v = n.op === '=' ? ev(n.value) : arith(n.op.charAt(0), ev(n.target), ev(n.value));
+        store(n.target, v); return v;
+      case 'pre':
+        v = arith(n.op === '++' ? '+' : '-', ev(n.target), 1); store(n.target, v); return v;
+      case 'index':
+        a = ev(n.a); i = num(ev(n.i));
+        if (!Array.isArray(a)) throw err('Only a list can be indexed with [ ]');
+        i = Math.round(i);
+        if (a.cyclic && a.length) i = ((i % a.length) + a.length) % a.length;
+        if (i < 0 || i >= a.length) throw err('This list has ' + a.length + ' entries, so there is no entry ' + i);
+        return a[i];
+      case 'mem':
+        a = ev(n.a);
+        if (isPair(a) && (n.name === 'x' || n.name === 'y')) return a[n.name];
+        if (Array.isArray(a)) {
+          if (n.name === 'length') return a.length;
+          if (n.name === 'cyclic') return !!a.cyclic;
+          if (n.name === 'push') return { fn: function (x) { a.push(x[0]); return x[0]; } };
+          if (n.name === 'pop') return { fn: function () { return a.pop(); } };
+          if (n.name === 'append') return { fn: function (x) { (x[0] || []).forEach(function (y) { a.push(y); }); return null; } };
+        }
+        if (typeof a === 'string' && n.name === 'length') return a.length;
+        throw err('I do not know .' + n.name + ' here');
+      case 'call':
+        var f = ev(n.f), args = [], named = {}, k;
+        for (i = 0; i < n.args.length; i++) args.push(ev(n.args[i]));
+        for (k in n.named) named[k] = ev(n.named[k]);
+        curLine = n.line; tick();
+        if (f && f.tf && !f.fn) throw err('A transform is used with *, as in shift(1,0)*A');
+        return call(f, args, named);
+    }
+    throw err('I cannot read this');
+  }
+  function truth(v) { if (typeof v === 'boolean') return v; if (isNum(v)) return v !== 0; throw err('A yes-or-no test was expected here'); }
+  function store(target, v) {
+    if (target.t === 'paren') target = target.a;
+    if (target.t === 'id') {
+      var s = lookup(target.v);
+      if (!s) throw err('I do not know what ' + target.v + ' is. Give it a type first, as in real ' + target.v + ' = ...');
+      s[target.v] = v; return;
+    }
+    if (target.t === 'index') {
+      var a = ev(target.a), i = Math.round(num(ev(target.i)));
+      if (!Array.isArray(a) || i < 0 || i > 100000) throw err('I cannot set that entry');
+      a[i] = v; return;
+    }
+    if (target.t === 'mem') {
+      var o = ev(target.a);
+      if (Array.isArray(o) && target.name === 'cyclic') { o.cyclic = truth(v); return; }
+      if (isPair(o) && (target.name === 'x' || target.name === 'y')) throw err('Set the whole point, as in A = (1, 2)');
+    }
+    throw err('I cannot set this');
+  }
+  function coerce(type, arr, v) {
+    if (arr || v === null || v === undefined) return v;
+    if (type === 'pair' && isNum(v)) return pr(v, 0);
+    if (type === 'int' && isNum(v)) return Math.trunc(v);
+    if ((type === 'path' || type === 'guide') && isPair(v)) return ptPath(v);
+    if (type === 'pen' && isNum(v)) return { pen: true, w: v };
+    if (type === 'pair' && !isPair(v)) throw err('A point was expected here, such as (1, 2)');
+    if ((type === 'real' || type === 'int') && !isNum(v)) throw err('A number was expected here');
+    return v;
+  }
+  var ZERO = { int: 0, real: 0, pair: null, string: '', bool: false };
+
+  function execAll(list) { for (var i = 0; i < list.length; i++) { var r = exec(list[i]); if (r) return r; } return null; }
+  function exec(s) {
+    var r, i, top = scopes[scopes.length - 1];
+    curLine = s.line === undefined ? curLine : s.line; tick();
+    switch (s.t) {
+      case 'empty': case 'import': return null;
+      case 'expr': ev(s.e); return null;
+      case 'decl':
+        for (i = 0; i < s.items.length; i++) {
+          var it = s.items[i];
+          curLine = it.line;
+          top[it.name] = it.init ? coerce(s.type, s.arr, ev(it.init)) : s.arr ? [] : s.type === 'pair' ? pr(0, 0) : s.type === 'pen' ? { pen: true } : s.type === 'path' || s.type === 'guide' ? emptyPath() : s.type in ZERO ? ZERO[s.type] : null;
+        }
+        return null;
+      case 'func': top[s.name] = { fn: s, name: s.name }; return null;
+      case 'block': scopes.push(Object.create(null)); try { r = execAll(s.body); } finally { scopes.pop(); } return r;
+      case 'if': return truth(ev(s.cond)) ? exec(s.a) : s.b ? exec(s.b) : null;
+      case 'while':
+        while (truth(ev(s.cond))) { tick(); r = exec(s.body); if (r === BRK) break; if (r && r !== CNT) return r; }
+        return null;
+      case 'for':
+        scopes.push(Object.create(null));
+        try {
+          execAll(s.init);
+          while (!s.cond || truth(ev(s.cond))) {
+            tick(); r = exec(s.body);
+            if (r === BRK) break;
+            if (r && r !== CNT) return r;
+            for (i = 0; i < s.step.length; i++) ev(s.step[i]);
+          }
+        } finally { scopes.pop(); }
+        return null;
+      case 'forin':
+        var arr = ev(s.arr); if (!Array.isArray(arr)) throw err('for (x : list) needs a list');
+        scopes.push(Object.create(null));
+        try {
+          for (i = 0; i < arr.length; i++) { tick(); scopes[scopes.length - 1][s.name] = arr[i]; r = exec(s.body); if (r === BRK) break; if (r && r !== CNT) return r; }
+        } finally { scopes.pop(); }
+        return null;
+      case 'return': return { ret: s.e ? ev(s.e) : null };
+      case 'break': return BRK;
+      case 'continue': return CNT;
+    }
+    return null;
+  }
+
+  var k;
+  if (opts.vars) for (k in opts.vars) G[k] = opts.vars[k];
+  var user = Object.create(null); scopes.push(user);            // what the code itself declares sits above the built-in names
+
+  return {
+    prims: prims, issues: [],
+    eval: function (node) { return ev(node); },
+    exec: function (stmt) { return exec(stmt); },
+    set: function (nm, v) { user[nm] = v; },
+    unset: function (nm) { delete user[nm]; if (opts.vars && nm in opts.vars) { delete G[nm]; delete opts.vars[nm]; } },
+    has: function (nm) { return nm in user || nm in G; },
+    declared: function (nm) { return nm in user; },
+    builtin: function (nm) { return nm in G && !(opts.vars && nm in opts.vars); },
+    // run a whole program; each top-level statement stands or falls alone
+    run: function (src, lineOffset) {
+      var parts = chunks(src), self = this, off = lineOffset || 0;
+      parts.forEach(function (ch) {
+        var stmts, n0 = prims.length;
+        try {
+          if (ch.bad) throw ch.bad;
+          stmts = parse(ch.text);
+          stmts.forEach(function (st) { exec(st); });
+        } catch (e) {
+          prims.length = Math.min(prims.length, n0 + 6000);
+          var known = e instanceof AsyError;
+          self.issues.push({ line: off + ch.line0 + (known && e.line >= 0 ? e.line : 0), line0: off + ch.line0, line1: off + ch.line1, msg: known ? e.message : 'I could not follow this line', kind: known ? e.kind : 'error' });
+          scopes.length = 2; depth = 0;
+        }
+        for (var i = n0; i < prims.length; i++) prims[i].line = off + ch.line0 + (prims[i].line || 0);
+      });
+      return parts;
+    }
+  };
+}
+
+C.AsyError = AsyError; C.asyLex = lex; C.asyParse = parse; C.asyChunks = chunks; C.asyMachine = machine; C.isPair = isPair;
+C.asyPieces = { start: pcStart, end: pcEnd, at: pcAt, len: pcLen, all: allPieces, pathLen: pathLen, rel: relPoint };
+})(AsyCore);
+
+/* ============================================================================
+   AsyPad core, part 4: typing in the code box.
+   The page writes the code from the drawing. When a person edits that text, the change is
+   read back line by line: a changed line updates the thing that wrote it, a new line becomes
+   a new point, line, circle, label or fill when it is simple enough, and anything else
+   (loops, functions, clever paths) is kept word for word as "your own code" and drawn by
+   the small reader in part 3.
+   ========================================================================== */
+(function (C) {
+'use strict';
+
+var PI = C.PI, hyp = C.hyp;
+var REFK = ['a', 'b', 'c', 'o', 'p', 'l', 'h', 'o1', 'o2', 'c1', 'c2', 'q'];
+
+// knock off float dust (0.1 + 0.2), but leave a value like sqrt(3) exactly as worked out
+function tidy(v) { var r = Math.round(v * 1e9) / 1e9; return Math.abs(r - v) < 1e-12 ? r : v; }
+function splitLines(t) { var a = String(t).split('\n'); if (a.length && a[a.length - 1] === '') a.pop(); return a; }
+function squish(s) { return String(s).replace(/\s+/g, ''); }
+function codeOf(line) {                       // the line without its // comment
+  var out = '', q = null, i, c;
+  for (i = 0; i < line.length; i++) {
+    c = line.charAt(i);
+    if (q) { out += c; if (c === '\\') out += line.charAt(++i) || ''; else if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") { q = c; out += c; continue; }
+    if (c === '/' && line.charAt(i + 1) === '/') break;
+    out += c;
+  }
+  return out.trim();
+}
+
+function pointVars(doc) {
+  var names = C.varNames(doc), vars = {}, i, o;
+  for (i = 0; i < doc.objs.length; i++) {
+    o = doc.objs[i];
+    if (o.t === 'pt' && o._g && o._g.ok) vars[names.get(o.id)] = { x: o._g.x, y: o._g.y, ref: o.id };
+  }
+  return vars;
+}
+
+// run the hand-written part of a drawing; evalDoc calls this
+C.runExtra = function (doc) {
+  var S = doc.settings, M = C.asyMachine({ lw: S.lw, fs: S.fs, dot: S.dot, vars: pointVars(doc) });
+  M.run(String(S.extra || ''));
+  return { prims: M.prims, issues: M.issues };
+};
+
+/* ---------- which lines changed ------------------------------------------------------------ */
+
+function diffLines(a, b) {
+  var n = a.length, m = b.length, pre = 0, suf = 0, ops = [], i, j, pairs = [];
+  while (pre < n && pre < m && a[pre] === b[pre]) pre++;
+  while (suf < n - pre && suf < m - pre && a[n - 1 - suf] === b[m - 1 - suf]) suf++;
+  for (i = 0; i < pre; i++) ops.push({ k: 'same', a: i, b: i });
+  var A = a.slice(pre, n - suf), B = b.slice(pre, m - suf);
+  if (A.length && B.length && A.length * B.length <= 400000) {
+    var w = B.length + 1, T = [];
+    for (i = 0; i < (A.length + 1) * w; i++) T.push(0);
+    for (i = A.length - 1; i >= 0; i--) for (j = B.length - 1; j >= 0; j--) T[i * w + j] = A[i] === B[j] ? T[(i + 1) * w + j + 1] + 1 : Math.max(T[(i + 1) * w + j], T[i * w + j + 1]);
+    i = 0; j = 0;
+    while (i < A.length && j < B.length) {
+      if (A[i] === B[j]) { if (A[i].trim() !== '') pairs.push([i, j]); i++; j++; }      // blank lines are no anchor
+      else if (T[(i + 1) * w + j] >= T[i * w + j + 1]) i++; else j++;
+    }
+  }
+  var ai = 0, bi = 0;
+  function head(t) { var q = /^\s*([A-Za-z_]+)/.exec(t); return q ? q[1] : t.trim() === '' ? '' : '?'; }
+  function gap(aEnd, bEnd) {      // between two matching lines: an old line pairs with a new one that starts the same way
+    while (ai < aEnd && bi < bEnd) {
+      if (A[ai] === B[bi]) ops.push({ k: 'same', a: pre + ai++, b: pre + bi++ });
+      else if (head(A[ai]) === head(B[bi])) ops.push({ k: 'mod', a: pre + ai++, b: pre + bi++ });
+      else {
+        var later = false, q;
+        for (q = bi + 1; q < bEnd; q++) if (head(B[q]) === head(A[ai])) { later = true; break; }
+        if (later) ops.push({ k: 'ins', b: pre + bi++ }); else ops.push({ k: 'del', a: pre + ai++ });
+      }
+    }
+    while (ai < aEnd) ops.push({ k: 'del', a: pre + ai++ });
+    while (bi < bEnd) ops.push({ k: 'ins', b: pre + bi++ });
+  }
+  pairs.forEach(function (pq) { gap(pq[0], pq[1]); ops.push({ k: 'same', a: pre + ai++, b: pre + bi++ }); });
+  gap(A.length, B.length);
+  for (i = 0; i < suf; i++) ops.push({ k: 'same', a: n - suf + i, b: m - suf + i });
+  return ops;
+}
+
+/* ---------- reading one statement ------------------------------------------------------------ */
+
+function callOf(st) { return st && st.t === 'expr' && st.e.t === 'call' && st.e.f.t === 'id' ? { name: st.e.f.v, args: st.e.args, named: st.e.named } : null; }
+function bare(n) { while (n && n.t === 'paren') n = n.a; return n; }
+function unTex(s) { var m = /^\$([^$]*)\$$/.exec(s); return m && C.texLabel(m[1]) === s ? m[1] : s; }
+function ptSpec(z) { return z.ref !== undefined ? { id: z.ref, x: z.x, y: z.y } : { x: z.x, y: z.y, cut: z.cut || null }; }
+
+// the simple shapes a path can be: a chain of points, a circle, an arc
+function pathSpec(M, node, src) {
+  var n = bare(node), list = [], pts = [], closed = false, i, v;
+  if (n.t === 'bin' && n.op === '--') {
+    (function flat(q) { if (q.t === 'bin' && q.op === '--') { flat(q.a); flat(q.b); } else list.push(q); })(n);
+    if (list[list.length - 1].t === 'id' && list[list.length - 1].v === 'cycle') { closed = true; list.pop(); }
+    for (i = 0; i < list.length; i++) { v = M.eval(list[i]); if (!C.isPair(v)) return null; pts.push(ptSpec(v)); }
+    return pts.length >= 2 ? { kind: 'chain', pts: pts, closed: closed } : null;
+  }
+  if (n.t === 'id' && n.v === 'unitcircle') return { kind: 'circle', c: { x: 0, y: 0 }, r: 1, rsrc: '' };
+  if (n.t !== 'call' || n.f.t !== 'id') return null;
+  var a = n.args, f = n.f.v;
+  if (f === 'circle' && a.length === 2) {
+    var c = M.eval(a[0]), r = M.eval(a[1]), through;
+    if (!C.isPair(c) || typeof r !== 'number' || !(r > 0)) return null;
+    var q = bare(a[1]);
+    if (q.t === 'call' && q.f.t === 'id' && (q.f.v === 'abs' || q.f.v === 'length') && q.args.length === 1 && bare(q.args[0]).t === 'bin' && bare(q.args[0]).op === '-') {
+      var u = M.eval(bare(q.args[0]).a), w = M.eval(bare(q.args[0]).b);
+      if (c.ref !== undefined && C.isPair(u) && C.isPair(w)) { if (u.ref === c.ref && w.ref !== undefined) through = w.ref; else if (w.ref === c.ref && u.ref !== undefined) through = u.ref; }
+    }
+    return { kind: 'circle', c: ptSpec(c), r: r, rsrc: src.slice(a[1].pos, a[1].end).trim(), through: through };
+  }
+  if (f === 'arc' && (a.length === 3 || a.length === 4)) {
+    var vs = a.map(function (x) { return M.eval(x); });
+    if (C.isPair(vs[0]) && C.isPair(vs[1]) && C.isPair(vs[2]) && vs[3] !== false) return { kind: 'arc', o: ptSpec(vs[0]), a: ptSpec(vs[1]), b: ptSpec(vs[2]) };
+    if (a.length === 4 && C.isPair(vs[0]) && typeof vs[1] === 'number' && typeof vs[2] === 'number' && typeof vs[3] === 'number' && vs[1] > 0 && vs[2] !== vs[3]) {
+      var lo = Math.min(vs[2], vs[3]) * PI / 180, hi = Math.max(vs[2], vs[3]) * PI / 180;
+      return { kind: 'arc', o: ptSpec(vs[0]), a: { x: vs[0].x + vs[1] * Math.cos(lo), y: vs[0].y + vs[1] * Math.sin(lo) }, b: { x: vs[0].x + vs[1] * Math.cos(hi), y: vs[0].y + vs[1] * Math.sin(hi) } };
+    }
+  }
+  if (f === 'box' && a.length === 2) {
+    var p0 = M.eval(a[0]), p1 = M.eval(a[1]);
+    if (C.isPair(p0) && C.isPair(p1)) return { kind: 'chain', closed: true, pts: [ptSpec(p0), { x: p1.x, y: p0.y }, ptSpec(p1), { x: p0.x, y: p1.y }] };
+  }
+  return null;
+}
+
+// everything after the path: pens, arrow, marker, label, where the label sits
+function readExtras(M, nodes, named) {
+  var o = { pen: {}, pens: [], arrow: null, marker: null, label: null, align: undefined, unfill: false, pairs: [] }, i, v, k;
+  function take(x) {
+    if (typeof x === 'string') { if (!o.label) o.label = { s: x }; }
+    else if (x === null || x === undefined) return;
+    else if (x.label) o.label = x;
+    else if (x.pen) { o.pens.push(x); for (k in x) if (k !== 'pen' && x[k] !== undefined) o.pen[k] = x[k]; }
+    else if (x.arrow) o.arrow = x;
+    else if (x.marker) o.marker = x;
+    else if (x.filltype) o.unfill = x.filltype === 'UnFill';
+    else if (C.isPair(x)) o.pairs.push(x);
+    else throw new C.AsyError('I do not know what to do with one of the things in the brackets', 0);
+  }
+  for (i = 0; i < nodes.length; i++) take(M.eval(nodes[i]));
+  for (k in named) {
+    v = M.eval(named[k]);
+    if (k === 'align') { if (C.isPair(v)) o.align = v; } else if (k === 'L') take(typeof v === 'string' ? v : v); else take(v);
+  }
+  if (o.label && o.label.align && o.align === undefined) o.align = o.label.align;
+  return o;
+}
+function alignOf(z) { return z && (z.x || z.y) ? { deg: Math.round(Math.atan2(z.y, z.x) * 180 / PI), dist: Math.round(hyp(z.x, z.y) * 100) / 100 } : null; }
+
+function applyStroke(o, st, S) {
+  var p = st.pen, pat = p.pat;
+  if (p.col && p.col !== '#000000') o.col = p.col; else delete o.col;
+  if (p.w !== undefined && Math.abs(p.w - S.lw) > 1e-9) o.w = p.w; else delete o.w;
+  delete o.ds; delete o.da; delete o.db; delete o.dn;
+  if (pat && pat.length) {
+    if (pat[0] === 0) { o.ds = 'dotted'; if (pat[1] !== 4) o.db = pat[1]; }
+    else if (pat.length >= 4) { o.ds = 'dashdot'; if (pat[0] !== 8) o.da = pat[0]; if (pat[1] !== 8) o.db = pat[1]; }
+    else if (pat[0] === 24 && pat[1] === 8) o.ds = 'longdash';
+    else { o.ds = 'dashed'; if (pat[0] !== 8) o.da = pat[0]; if (pat[1] !== 8) o.db = pat[1]; }
+  }
+  if (o.t === 'circ') return;
+  delete o.ar; delete o.arh; delete o.ars; delete o.arn;
+  if (st.arrow) { o.ar = st.arrow.arrow; if (st.arrow.head) o.arh = st.arrow.head; if (st.arrow.size) o.ars = st.arrow.size; }
+  delete o.tk; delete o.tkt;
+  if (st.marker) { o.tk = Math.max(1, Math.min(6, Math.round(st.marker.n) || 1)); if (st.marker.kind !== 'stick') o.tkt = st.marker.kind; }
+}
+function applyFill(o, pen) { o.fill = pen.col || '#000000'; delete o.ft; if (pen.op !== undefined && pen.op < 1) o.fo = pen.op; else delete o.fo; }
+
+/* ---------- the edit itself ------------------------------------------------------------------ */
+
+// base: { text, map } as written by toAsy for this drawing. Changes doc in place.
+// Returns { issues: [{ line, msg, kind }] } with lines counted in the new text.
+C.applyCode = function (doc, base, text) {
+  var A = splitLines(base.text), B = splitLines(text), map = base.map || [], S = doc.settings, issues = [];
+  var ops = diffLines(A, B);
+  var ex = map.extra, exFrom = ex ? ex[0] : Infinity, exTo = ex ? ex[0] + ex[1] : Infinity;
+  var wrapHead = map.head || 0, wrapTail = A.length - (map.tail || 0);
+  var xKeep = [], xKeepSrc = [], xNew = [], xNewSrc = [], M = null, vars = {}, i;
+
+  function kindOfLine(a) { return a < wrapHead || a >= wrapTail ? 'wrap' : a >= exFrom && a < exTo ? 'x' : map[a] !== null && map[a] !== undefined ? 'obj' : 'gen'; }
+  function obj(id) { for (var q = 0; q < doc.objs.length; q++) if (doc.objs[q].id === id) return doc.objs[q]; return null; }
+  function issue(line, msg, kind) { issues.push({ line: line, msg: msg, kind: kind || 'error' }); }
+  function used(id) { for (var q = 0; q < doc.objs.length; q++) if (C.refs(doc.objs[q]).indexOf(id) >= 0) return true; return false; }
+  function refresh() {
+    doc._noExtra = true; C.evalDoc(doc);
+    var names = C.varNames(doc), fresh = {}, q, o;
+    for (q = 0; q < doc.objs.length; q++) { o = doc.objs[q]; if (o.t === 'pt') { fresh[names.get(o.id)] = o.id; if (o._g && o._g.ok && M) M.set(names.get(o.id), { x: o._g.x, y: o._g.y, ref: o.id }); } }
+    if (M) for (q in vars) if (!(q in fresh)) M.unset(q);
+    vars = fresh;
+  }
+  function nameOf(id) { for (var q in vars) if (vars[q] === id) return q; return '?'; }
+  function helper(sp) {
+    if (sp.id !== undefined) return sp.id;
+    for (var q = 0; q < doc.objs.length; q++) { var o = doc.objs[q]; if (o.t === 'pt' && o.k === 'free' && Math.abs(o.x - sp.x) < 1e-9 && Math.abs(o.y - sp.y) < 1e-9) return o.id; }
+    return C.add(doc, { t: 'pt', k: 'free', x: tidy(sp.x), y: tidy(sp.y), sl: 0, ps: 'none' });
+  }
+  function detach(o) {
+    var x = o._g && o._g.ok ? o._g.x : 0, y = o._g && o._g.ok ? o._g.y : 0;
+    REFK.forEach(function (k) { delete o[k]; });
+    ['u', 'i', 'wh', 'len', 'ang', 'deg', 'au', 'ex'].forEach(function (k) { delete o[k]; });
+    o.k = 'free'; o.x = tidy(x); o.y = tidy(y);
+  }
+  function typed(o, key, src, v) { if (src && C.numberAsy(src, v)) { if (!o.ex) o.ex = {}; o.ex[key] = src; } else if (o.ex) { delete o.ex[key]; if (!Object.keys(o.ex).length) delete o.ex; } }
+  function placePoint(o, z, node, src) {
+    if (o.k !== 'free') detach(o);
+    o.x = tidy(z.x); o.y = tidy(z.y); delete o.ex;
+    var n = bare(node);
+    if (n.t === 'pair') { typed(o, 'x', src.slice(n.a.pos, n.a.end).trim(), z.x); typed(o, 'y', src.slice(n.b.pos, n.b.end).trim(), z.y); }
+  }
+  function setPointLabel(o, s) {
+    var m = /^\$([^$]*)\$$/.exec(s);
+    if (m && m[1].trim() && !o.lab) o.name = m[1]; else if (s === '') { o.sl = 0; return; } else o.lab = unTex(s);
+    o.sl = 1;
+  }
+
+  /* --- lines that were removed --- */
+  function removeLine(a, gone) {
+    var id = map[a], o = obj(id), code = codeOf(A[a]), k;
+    if (!o || !code) return;
+    var first = true;
+    for (k = 0; k < a; k++) if (map[k] === id && /^(draw|for|\{)/.test(codeOf(A[k]))) first = false;
+    if (o.t === 'pt') {
+      if (/^pair\b/.test(code)) gone.push(id);
+      else if (/^(dot|dotfactor)\b/.test(code)) { o.ps = 'none'; if (/\bdot\s*\(\s*"/.test(code)) o.sl = 0; }
+      else if (/^label\b/.test(code)) o.sl = 0;
+    } else if (o.t === 'seg' || o.t === 'arc' || o.t === 'fn') {
+      if (/^label\b/.test(code)) { delete o.lb; delete o.lbm; }
+      else if (first) gone.push(id);
+      else if (/\binvisible\b/.test(code)) { delete o.tk; delete o.tkt; }
+      else { delete o.ar; delete o.arn; }
+    } else if (o.t === 'circ') {
+      if (/^fill\b/.test(code)) { delete o.fill; delete o.ft; delete o.fo; if (o.nostroke) gone.push(id); }
+      else if (o.fill) o.nostroke = 1; else gone.push(id);
+    } else if (o.t === 'ang') {
+      if (/^label\b/.test(code)) { delete o.lb; delete o.lbm; } else gone.push(id);
+    } else gone.push(id);
+  }
+
+  /* --- new statements --- */
+  function newPoint(name, z, node, src) {
+    var o = { t: 'pt', k: 'free', x: tidy(z.x), y: tidy(z.y), name: name, sl: 0, ps: 'none' };
+    if (z.mid) { o = { t: 'pt', k: 'mid', a: z.mid[0], b: z.mid[1], name: name, sl: 0, ps: 'none' }; }
+    var id = C.add(doc, o);
+    if (o.k === 'free' && node) placePoint(o, z, node, src);
+    return id;
+  }
+  function nameFree(nm) { return vars[nm] === undefined && !M.declared(nm) && !M.builtin(nm) && C.varFromName(nm) === nm; }
+  function makeStroke(sp, st) {
+    var made = [], p = sp.pts, k, o;
+    if (sp.kind === 'chain') {
+      if (p.length === 2 && !sp.closed && p[0].cut && p[1].cut && p[0].cut.a === p[1].cut.a && p[0].cut.b === p[1].cut.b) {
+        o = { t: 'seg', k: 'pp', a: p[0].cut.a, b: p[0].cut.b };
+        if (Math.abs(p[0].cut.t) > 1e-9) o.t0 = p[0].cut.t;
+        if (Math.abs(p[1].cut.t - 1) > 1e-9) o.t1 = p[1].cut.t;
+        made.push(o);
+      } else {
+        var ids = p.map(helper);
+        for (k = 0; k + 1 < ids.length; k++) if (ids[k] !== ids[k + 1]) made.push({ t: 'seg', k: 'pp', a: ids[k], b: ids[k + 1] });
+        if (sp.closed && ids.length > 2) made.push({ t: 'seg', k: 'pp', a: ids[ids.length - 1], b: ids[0] });
+      }
+    } else if (sp.kind === 'circle') {
+      if (sp.through !== undefined) made.push({ t: 'circ', k: 'cp', o: helper(sp.c), p: sp.through });
+      else { o = { t: 'circ', k: 'cr', o: helper(sp.c), r: sp.r }; typed(o, 'r', sp.rsrc, sp.r); made.push(o); }
+    } else if (sp.kind === 'arc') made.push({ t: 'arc', o: helper(sp.o), a: helper(sp.a), b: helper(sp.b) });
+    made.forEach(function (q, n) {
+      if (st) { applyStroke(q, st, S); if (n === 0 && st.label && st.label.s && q.t !== 'circ') q.lb = unTex(st.label.s); }
+      C.add(doc, q);
+    });
+    return made.length > 0;
+  }
+  function makeFill(sp, pen) {
+    var o, q;
+    if (sp.kind === 'chain' && sp.pts.length >= 3) { o = { t: 'poly', pts: sp.pts.map(helper) }; applyFill(o, pen); C.add(doc, o); return true; }
+    if (sp.kind === 'circle') {
+      var c = helper(sp.c);
+      for (q = 0; q < doc.objs.length; q++) { o = doc.objs[q]; if (o.t === 'circ' && !o.fill && o._g && o._g.ok && (o.o === c) && Math.abs(o._g.r - sp.r) < 1e-9) { applyFill(o, pen); return true; } }
+      o = { t: 'circ', k: 'cr', o: c, r: sp.r, nostroke: 1 }; typed(o, 'r', sp.rsrc, sp.r); applyFill(o, pen); C.add(doc, o); return true;
+    }
+    return false;
+  }
+  // one statement that the drawing can take in as a thing of its own; false sends it to "your own code"
+  function absorb(st, src) {
+    var c, sp, ex, k, o, z;
+    if (st.t === 'decl' && st.type === 'pair' && !st.arr) {
+      var vals = [];
+      for (k = 0; k < st.items.length; k++) {
+        if (!nameFree(st.items[k].name)) return false;
+        z = st.items[k].init ? M.eval(st.items[k].init) : { x: 0, y: 0 };
+        if (!C.isPair(z)) return false;
+        vals.push(z);
+        M.set(st.items[k].name, { x: z.x, y: z.y });                 // so a later name in the same line can lean on it
+      }
+      for (k = 0; k < st.items.length; k++) { M.unset(st.items[k].name); newPoint(st.items[k].name, vals[k], st.items[k].init, src); }
+      return true;
+    }
+    c = callOf(st); if (!c) return false;
+    if (c.name === 'size' || c.name === 'unitsize' || c.name === 'defaultpen') return setting(st, src);
+    if (c.name !== 'draw' && c.name !== 'fill' && c.name !== 'filldraw' && c.name !== 'dot' && c.name !== 'label') return false;
+    var args = c.args.slice(), lead = [];
+    if (c.name === 'dot' || c.name === 'label') {
+      ex = readExtras(M, args, c.named);
+      if (!ex.pairs.length) return false;
+      z = ex.pairs[0];
+      var al = alignOf(ex.align !== undefined ? ex.align : ex.pairs[1]);
+      if (c.name === 'dot') {
+        if (z.ref === undefined) {
+          var m = ex.label ? /^\$([A-Za-z][A-Za-z0-9_']*)\$$/.exec(ex.label.s) : null;
+          o = { t: 'pt', k: 'free', x: tidy(z.x), y: tidy(z.y), sl: 0 };
+          if (m && nameFree(C.varFromName(m[1]))) o.name = m[1];
+          C.add(doc, o);
+        } else o = obj(z.ref);
+        if (!o) return false;
+        if (ex.unfill) o.ps = 'open'; else delete o.ps;
+        if (ex.pen.col && ex.pen.col !== '#000000') o.col = ex.pen.col;
+        if (ex.pen.w !== undefined) o.sz = ex.pen.w;
+        if (ex.label && ex.label.s) { setPointLabel(o, ex.label.s); if (al) { o.ld = al.deg; if (Math.abs(al.dist - 1) > 1e-9) o.ldist = al.dist; } }
+        return true;
+      }
+      if (!ex.label || !ex.label.s) return false;
+      if (z.ref !== undefined && (o = obj(z.ref)) && !o.sl) {              // the name of a point that has none showing
+        setPointLabel(o, ex.label.s);
+        if (al) { o.ld = al.deg; if (Math.abs(al.dist - 1) > 1e-9) o.ldist = al.dist; } else delete o.ld;
+        if (ex.pen.col && ex.pen.col !== '#000000') o.lcol = ex.pen.col;
+        return true;
+      }
+      o = { t: 'txt', x: tidy(z.x), y: tidy(z.y), lb: unTex(ex.label.s) };
+      if (al) o.ld = al.deg;
+      if (ex.pen.col && ex.pen.col !== '#000000') o.col = ex.pen.col;
+      if (ex.pen.fs !== undefined && Math.abs(ex.pen.fs - S.fs) > 1e-6) o.fsz = ex.pen.fs;
+      if (ex.unfill) o.bg = 1;
+      C.add(doc, o);
+      return true;
+    }
+    while (args.length && args[0].t === 'str') lead.push(args.shift());      // draw("label", path, ...)
+    if (!args.length) return false;
+    sp = pathSpec(M, args[0], src); if (!sp) return false;
+    ex = readExtras(M, lead.concat(args.slice(1)), c.named);
+    if (c.name === 'draw') { if (ex.pen.inv) return false; return makeStroke(sp, ex); }
+    if (sp.kind === 'chain' && !sp.closed) return false;
+    if (c.name === 'fill') return makeFill(sp, ex.pen);
+    var fp = c.named.fillpen ? M.eval(c.named.fillpen) : ex.pens[0] || {}, dp = c.named.drawpen ? M.eval(c.named.drawpen) : ex.pens[1] || {};
+    if (!makeFill(sp, fp)) return false;
+    refresh();
+    return makeStroke(sp, { pen: dp, arrow: null, marker: null, label: null });
+  }
+
+  /* --- figure settings typed in the code --- */
+  function setting(st, src) {
+    var c = callOf(st), v;
+    if (c && (c.name === 'size' || c.name === 'unitsize') && c.args.length >= 1) {
+      v = M.eval(c.args[0]); if (typeof v !== 'number' || !(v > 0)) return false;
+      var cm = Math.round(v / (72 / 2.54) * 1000) / 1000;
+      if (c.name === 'size') { S.sizeMode = 'size'; S.sizeCm = cm; } else { S.sizeMode = 'unit'; S.unitCm = cm; }
+      return true;
+    }
+    if (c && c.name === 'defaultpen' && c.args.length === 1) {
+      v = M.eval(c.args[0]); if (!v || !v.pen) return false;
+      S.lw = v.w !== undefined && v.w > 0 ? v.w : 0.5;
+      S.fs = v.fs !== undefined && v.fs > 0 ? Math.round(v.fs * 100) / 100 : 12;
+      return true;
+    }
+    if (st.t === 'expr' && st.e.t === 'assign' && st.e.op === '=' && st.e.target.t === 'id' && st.e.target.v === 'dotfactor') {
+      v = M.eval(st.e.value); if (typeof v !== 'number' || !(v > 0)) return false;
+      S.dot = Math.round(v * S.lw * 1000) / 1000; return true;
+    }
+    return false;
+  }
+
+  // how the line read before the edit; names in it may be gone by now, and then everything counts as changed
+  function before(cw) {
+    try { return readExtras(M, cw.args, cw.named); }
+    catch (e) { return { pen: { changed: 1 }, pens: [], arrow: null, marker: null, label: null, align: undefined, unfill: null, pairs: [{ x: NaN, y: NaN }] }; }
+  }
+
+  /* --- a line that was changed --- */
+  function parse1(code) { var st = C.asyParse(code); return st.length === 1 ? st[0] : null; }
+  function changeLine(a, b, code) {
+    var id = map[a], o = obj(id), oldCode = codeOf(A[a]), st, was, c, cw, ex, exw, sp, k, z;
+    if (!o) return false;                                      // its object went with a deleted line: read it as new
+    if (/^(for\b|\{|dotfactor\b)/.test(oldCode)) return 'AsyPad counts this pattern out itself. Change it in the Style panel instead';
+    st = parse1(code); was = parse1(oldCode);
+    if (!st || !was) return 'Keep one statement on this line';
+    if (o.t === 'pt' && was.t === 'decl') {
+      if (st.t !== 'decl' || st.type !== 'pair' || st.arr) return 'This line says where point ' + was.items[0].name + ' is. Keep its shape: pair ' + was.items[0].name + ' = (x, y);';
+      var it = st.items[0], old = was.items[0].name;
+      if (it.name !== old) {
+        if (!nameFree(it.name)) return 'The name ' + it.name + ' is taken or cannot be used for a point';
+        o.name = it.name; delete o.lab;
+      }
+      if (it.init && squish(code.slice(it.init.pos, it.init.end)) !== squish(oldCode.slice(was.items[0].init.pos, was.items[0].init.end))) {
+        z = M.eval(it.init);
+        if (!C.isPair(z)) return 'A point needs two coordinates, as in (1, 2)';
+        placePoint(o, z, it.init, code);
+      }
+      refresh();
+      for (k = 1; k < st.items.length; k++) {
+        if (!nameFree(st.items[k].name)) return 'The name ' + st.items[k].name + ' is taken or cannot be used for a point';
+        z = st.items[k].init ? M.eval(st.items[k].init) : { x: 0, y: 0 };
+        if (!C.isPair(z)) return 'A point needs two coordinates, as in (1, 2)';
+        newPoint(st.items[k].name, z, st.items[k].init, code); refresh();
+      }
+      return null;
+    }
+    c = callOf(st); cw = callOf(was);
+    if (!c || !cw) return 'I cannot match this line to the thing it draws';
+    if (c.name !== cw.name) return 'Keep this line as ' + cw.name + '(...). To draw something else, add a new line';
+    if (c.name === 'markangle' || c.name === 'rightangle') return 'Angle marks are changed in the Style panel';
+    if (o.t === 'pt') {
+      ex = readExtras(M, c.args, c.named); exw = before(cw);
+      if (!ex.pairs.length || ex.pairs[0].ref !== o.id) return 'This line belongs to point ' + nameOf(o.id) + '. Keep ' + nameOf(o.id) + ' in it';
+      var al = alignOf(ex.align !== undefined ? ex.align : ex.pairs[1]), alw = alignOf(exw.align !== undefined ? exw.align : exw.pairs[1]);
+      if ((ex.label ? ex.label.s : '') !== (exw.label ? exw.label.s : '')) setPointLabel(o, ex.label ? ex.label.s : '');
+      if (JSON.stringify(al) !== JSON.stringify(alw)) { delete o.ld; delete o.ldist; if (al) { o.ld = al.deg; if (Math.abs(al.dist - 1) > 1e-9) o.ldist = al.dist; } }
+      if (JSON.stringify(ex.pen) !== JSON.stringify(exw.pen)) {
+        if (c.name === 'dot') { if (ex.pen.col && ex.pen.col !== '#000000') o.col = ex.pen.col; else delete o.col; if (ex.pen.w !== undefined) o.sz = ex.pen.w; else delete o.sz; }
+        else if (ex.pen.col && ex.pen.col !== '#000000') o.lcol = ex.pen.col; else delete o.lcol;
+      }
+      if (ex.unfill !== exw.unfill) { if (ex.unfill) o.ps = 'open'; else delete o.ps; }
+      return null;
+    }
+    if (c.name === 'label') {
+      ex = readExtras(M, c.args, c.named); exw = before(cw);
+      if (!ex.label || !ex.pairs.length) return 'A label needs its text in quotes and a place';
+      if (ex.label.s !== (exw.label ? exw.label.s : '')) { o.lb = unTex(ex.label.s); delete o.lbm; }
+      var la = alignOf(ex.align !== undefined ? ex.align : ex.pairs[1]), law = alignOf(exw.align !== undefined ? exw.align : exw.pairs[1]);
+      if (o.t === 'txt') {
+        var pn = c.args.filter(function (n) { return n.t !== 'str'; })[0];
+        if (hyp(ex.pairs[0].x - exw.pairs[0].x, ex.pairs[0].y - exw.pairs[0].y) > 1e-12 || (pn && squish(code.slice(pn.pos, pn.end)) !== squish(oldCode.slice(cw.args.filter(function (n) { return n.t !== 'str'; })[0].pos, cw.args.filter(function (n) { return n.t !== 'str'; })[0].end)))) {
+          o.x = tidy(ex.pairs[0].x); o.y = tidy(ex.pairs[0].y); delete o.ex;
+          if (pn && bare(pn).t === 'pair') { typed(o, 'x', code.slice(bare(pn).a.pos, bare(pn).a.end).trim(), o.x); typed(o, 'y', code.slice(bare(pn).b.pos, bare(pn).b.end).trim(), o.y); }
+        }
+        if (JSON.stringify(la) !== JSON.stringify(law)) { if (la) o.ld = la.deg; else delete o.ld; }
+        if (JSON.stringify(ex.pen) !== JSON.stringify(exw.pen)) {
+          if (ex.pen.col && ex.pen.col !== '#000000') o.col = ex.pen.col; else delete o.col;
+          if (ex.pen.fs !== undefined && Math.abs(ex.pen.fs - S.fs) > 1e-6) o.fsz = ex.pen.fs; else delete o.fsz;
+        }
+        if (ex.unfill !== exw.unfill) { if (ex.unfill) o.bg = 1; else delete o.bg; }
+      } else if (o.t === 'seg' || o.t === 'arc') {
+        if (JSON.stringify(la) !== JSON.stringify(law) && o._g && o._g.ok) {
+          if (!la) o.lbs = 0;
+          else {
+            var nrm = o.t === 'seg' ? Math.atan2(o._g.by - o._g.ay, o._g.bx - o._g.ax) + PI / 2 : 0;
+            if (o.t === 'seg' && Math.cos(la.deg * PI / 180 - nrm) < 0) o.lbs = -1; else delete o.lbs;
+            if (Math.abs(la.dist - 1) > 1e-9) o.lbd = la.dist; else delete o.lbd;
+          }
+        }
+        if (JSON.stringify(ex.pen) !== JSON.stringify(exw.pen)) { if (ex.pen.col && ex.pen.col !== '#000000') o.lbc = ex.pen.col; else delete o.lbc; }
+      }
+      return null;
+    }
+    if (c.name === 'fill') {
+      if (squish(code.slice(c.args[0].pos, c.args[0].end)) !== squish(oldCode.slice(cw.args[0].pos, cw.args[0].end))) {
+        sp = pathSpec(M, c.args[0], code);
+        if (o.t === 'poly' && sp && sp.kind === 'chain' && sp.closed && sp.pts.length >= 3) o.pts = sp.pts.map(helper);
+        else return o.t === 'poly' ? 'A filled shape is written as A--B--C--cycle' : 'This fill follows its circle. Change the circle instead';
+      }
+      ex = readExtras(M, c.args.slice(1), c.named);
+      applyFill(o, ex.pen);
+      return null;
+    }
+    if (c.name !== 'draw') return 'I cannot match this line to the thing it draws';
+    var first = true;
+    for (k = 0; k < a; k++) if (map[k] === id && /^(draw|for|\{)/.test(codeOf(A[k]))) first = false;
+    if (!first) return 'This line carries the tick marks or arrowheads. Change those in the Style panel';
+    var args = c.args.slice(), argsw = cw.args.slice(), lead = [];
+    while (args.length && args[0].t === 'str') lead.push(args.shift());
+    while (argsw.length && argsw[0].t === 'str') argsw.shift();
+    if (!args.length) return 'draw needs a path, such as A--B';
+    var pathNew = squish(code.slice(args[0].pos, args[0].end)), pathOld = argsw.length ? squish(oldCode.slice(argsw[0].pos, argsw[0].end)) : '';
+    if (pathNew !== pathOld) {
+      sp = pathSpec(M, args[0], code);
+      var p = sp && sp.pts;
+      if (o.t === 'seg' && sp && sp.kind === 'chain' && p.length === 2 && !sp.closed) {
+        if (o.k !== 'pp') { REFK.forEach(function (q) { delete o[q]; }); o.k = 'pp'; }
+        delete o.t0; delete o.t1; delete o.s0; delete o.s1;
+        if (p[0].cut && p[1].cut && p[0].cut.a === p[1].cut.a && p[0].cut.b === p[1].cut.b) {
+          o.a = p[0].cut.a; o.b = p[0].cut.b;
+          if (Math.abs(p[0].cut.t) > 1e-9) o.t0 = p[0].cut.t;
+          if (Math.abs(p[1].cut.t - 1) > 1e-9) o.t1 = p[1].cut.t;
+        } else { o.a = helper(p[0]); o.b = helper(p[1]); }
+        if (o.a === o.b) return 'A line needs two different points';
+      } else if (o.t === 'circ' && sp && sp.kind === 'circle') {
+        REFK.forEach(function (q) { delete o[q]; }); delete o.i; delete o.items; delete o.sig; delete o.hx; delete o.hy; delete o.hr; delete o.ex;
+        o.o = helper(sp.c);
+        if (sp.through !== undefined) { o.k = 'cp'; o.p = sp.through; delete o.r; } else { o.k = 'cr'; o.r = sp.r; typed(o, 'r', sp.rsrc, sp.r); }
+      } else if (o.t === 'arc' && sp && sp.kind === 'arc') { o.o = helper(sp.o); o.a = helper(sp.a); o.b = helper(sp.b); }
+      else {
+        if (used(id)) return 'Other things are built on this one, so its shape cannot be retyped. Change its points, or delete it first';
+        C.remove(doc, [id]); refresh();
+        return false;                                            // read the new text as a new statement
+      }
+    }
+    var restNew = squish(lead.concat(args.slice(1)).map(function (n) { return code.slice(n.pos, n.end); }).join(',') + JSON.stringify(Object.keys(c.named).map(function (q) { return q + code.slice(c.named[q].pos, c.named[q].end); })));
+    var restOld = squish(cw.args.filter(function (n) { return n !== argsw[0]; }).map(function (n) { return oldCode.slice(n.pos, n.end); }).join(',') + JSON.stringify(Object.keys(cw.named).map(function (q) { return q + oldCode.slice(cw.named[q].pos, cw.named[q].end); })));
+    if (restNew !== restOld) {
+      ex = readExtras(M, lead.concat(args.slice(1)), c.named);
+      if (ex.pen.inv) return 'An invisible line cannot be shown here';
+      applyStroke(o, ex, S);
+      if (o.t !== 'circ' && lead.length) { o.lb = unTex(ex.label.s); delete o.lbm; }
+    }
+    return null;
+  }
+
+  /* --- go --- */
+  doc._noExtra = true;
+  var gone = [], lastA = -1, pend = null, r, inOwn = false;
+  ops.forEach(function (op) {
+    if (op.k === 'del' && kindOfLine(op.a) === 'obj') removeLine(op.a, gone);
+    else if (op.k === 'mod' && kindOfLine(op.a) === 'obj' && !codeOf(B[op.b]) && codeOf(A[op.a])) { removeLine(op.a, gone); op.k = 'gone'; }
+  });
+  if (gone.length) C.remove(doc, gone);
+  C.evalDoc(doc);
+  M = C.asyMachine({ lw: S.lw, fs: S.fs, dot: S.dot, vars: pointVars(doc) });
+  M.run(String(S.extra || '')); M.prims.length = 0; M.issues.length = 0;
+  refresh();
+
+  function flush() {
+    if (!pend) return;
+    var block = pend; pend = null;
+    C.asyChunks(block.lines.join('\n')).forEach(function (ch) {
+      var done = false, stmts = null, q;
+      try {
+        if (ch.bad) throw ch.bad;
+        stmts = C.asyParse(ch.text);
+        if (stmts.length === 1) {
+          if (stmts[0].t === 'import') done = /^(markers|graph)$/.test(stmts[0].name);
+          else if (stmts[0].t === 'empty') done = true;
+          else done = absorb(stmts[0], ch.text) || setting(stmts[0], ch.text);
+        }
+        if (done) refresh();
+      } catch (e) { done = false; }
+      if (done) return;
+      var src = ch.text.split('\n');
+      for (q = 0; q < src.length; q++) { xNew.push(src[q]); xNewSrc.push(block.at[Math.min(block.at.length - 1, ch.line0 + q)]); }
+      if (stmts) { try { stmts.forEach(function (s2) { M.exec(s2); }); } catch (e2) { /* the reader reports it when the drawing is evaluated */ } M.prims.length = 0; }
+    });
+  }
+  function addText(t, b) {
+    if (!codeOf(t) && t.trim()) { flush(); xNew.push(t); xNewSrc.push(b); return; }      // a note of the person's own
+    if (!pend) pend = { lines: [], at: [] };
+    pend.lines.push(t); pend.at.push(b);
+  }
+  function addNew(b) { addText(B[b], b); }
+
+  for (i = 0; i < ops.length; i++) {
+    var op = ops[i], ka = op.a === undefined ? null : kindOfLine(op.a);
+    // a new line counts as typed inside "your own code" when the line above it there was kept
+    var inExtra = inOwn;
+    if (op.a !== undefined) { lastA = op.a; if (op.k === 'same' || op.k === 'mod') inOwn = !!ex && (ka === 'x' || op.a === exFrom - 1); }
+    if (ka === 'x') { flush(); if (op.k !== 'del') { xKeep.push(B[op.b]); xKeepSrc.push(op.b); } continue; }
+    if (op.k === 'ins') {
+      if (inExtra) { flush(); xKeep.push(B[op.b]); xKeepSrc.push(op.b); }
+      else if (B[op.b].trim() !== '' || pend) addNew(op.b);
+      continue;
+    }
+    if (op.k !== 'mod') { flush(); continue; }
+    var oldCode = codeOf(A[op.a]), newCode = codeOf(B[op.b]);
+    if (ka === 'wrap' || squish(oldCode) === squish(newCode)) { flush(); continue; }
+    if (ka === 'gen') {
+      if (!oldCode) { addNew(op.b); continue; }
+      flush();
+      try { r = parse1(newCode); r = r ? setting(r, newCode) : false; } catch (e) { r = false; }
+      if (r) refresh(); else issue(op.b, 'AsyPad writes this line itself from the figure settings, so a change here is not kept');
+      continue;
+    }
+    flush();
+    var parts = C.asyChunks(newCode), firstCode = parts.length > 1 && !parts[0].bad ? parts[0].text : newCode;
+    try { r = changeLine(op.a, op.b, firstCode); }
+    catch (e) { r = e instanceof C.AsyError ? e.message : 'I could not follow this change'; }
+    if (r === false) { addText(firstCode, op.b); flush(); }
+    else if (r) issue(op.b, r);
+    else refresh();
+    if (firstCode !== newCode) { addText(parts.slice(1).map(function (q) { return q.text; }).join(' '), op.b); flush(); }
+  }
+  flush();
+
+  while (xNew.length && xNew[xNew.length - 1].trim() === '') { xNew.pop(); xNewSrc.pop(); }
+  var all = xKeep.concat(xNew), allSrc = xKeepSrc.concat(xNewSrc);
+  while (all.length && all[all.length - 1].trim() === '') { all.pop(); allSrc.pop(); }
+  while (all.length && all[0].trim() === '') { all.shift(); allSrc.shift(); }
+  S.extra = all.join('\n');
+  delete doc._noExtra;
+  C.evalDoc(doc);
+  if (doc._x) doc._x.issues.forEach(function (q) { issue(allSrc[q.line] === undefined ? -1 : allSrc[q.line], q.msg, q.kind); });
+  return { issues: issues, own: allSrc };
+};
+
+C.diffLines = diffLines;
 })(AsyCore);
 
 (function () {
@@ -2712,7 +4474,60 @@ function drawSheet() {
     var L = ui.layout[i];
     if (L.it.unfill) holes += '<rect x="' + n2(L.x0) + '" y="' + n2(L.y0) + '" width="' + n2(L.x1 - L.x0) + '" height="' + n2(L.y1 - L.y0) + '" fill="#ffffff"/>';
   }
-  el.draw.innerHTML = '<g stroke-linecap="round" stroke-linejoin="round">' + (doc.settings.axes ? axesSvg() : '') + fills + angs + strokes + dots + holes + '</g>';
+  el.draw.innerHTML = '<g stroke-linecap="round" stroke-linejoin="round">' + (doc.settings.axes ? axesSvg() : '') + fills + angs + strokes + dots + ownSvg() + holes + '</g>';
+}
+
+// what the person's own code draws (loops and the like), as the small reader worked it out
+function ownSvg() {
+  var xp = doc._x ? doc._x.prims : [], out = '', k = ui.k, z = view.z, lw = doc.settings.lw, i;
+  for (i = 0; i < xp.length; i++) {
+    var pm = xp[i];
+    if (pm.k === 'dot') {
+      out += pm.open ? '<circle cx="' + n2(sx(pm.x)) + '" cy="' + n2(sy(pm.y)) + '" r="' + n2(Math.max(0.2, (pm.d - lw) / 2) * k) + '" fill="#ffffff" stroke="' + colOf(pm.col) + '" stroke-width="' + n2(lw * k) + '"/>'
+        : '<circle cx="' + n2(sx(pm.x)) + '" cy="' + n2(sy(pm.y)) + '" r="' + n2(pm.d / 2 * k) + '" fill="' + colOf(pm.col) + '"/>';
+      continue;
+    }
+    if (pm.k !== 'path') continue;
+    var d = '', len = 0, cyc = true, last = null, firstPc = null, marks = '', fake = { col: pm.pen.col, w: pm.pen.w };
+    pm.subs.forEach(function (sub) {
+      d += 'M' + n2(sx(sub.s.x)) + ' ' + n2(sy(sub.s.y));
+      sub.pcs.forEach(function (c) {
+        if (!firstPc) firstPc = c;
+        last = c;
+        if (c.L) { d += 'L' + n2(sx(c.x1)) + ' ' + n2(sy(c.y1)); len += C.hyp(c.x1 - c.x0, c.y1 - c.y0) * z; }
+        else {
+          var R = n2(c.r * z), sweep = c.sw >= 0 ? 0 : 1, a1 = c.a0 + c.sw, am = c.a0 + c.sw / 2;
+          var pt = function (a) { return n2(sx(c.cx + c.r * Math.cos(a))) + ' ' + n2(sy(c.cy + c.r * Math.sin(a))); };
+          if (Math.abs(c.sw) > PI + 1e-9) d += 'A' + R + ' ' + R + ' 0 0 ' + sweep + ' ' + pt(am) + 'A' + R + ' ' + R + ' 0 0 ' + sweep + ' ' + pt(a1);
+          else d += 'A' + R + ' ' + R + ' 0 0 ' + sweep + ' ' + pt(a1);
+          len += Math.abs(c.sw) * c.r * z;
+        }
+        if (pm.mk) {
+          var mid = C.asyPieces.at(c, 0.5), e0 = C.asyPieces.at(c, 0.49), e1 = C.asyPieces.at(c, 0.51), L = C.hyp(e1.x - e0.x, e1.y - e0.y) || 1;
+          marks += marksSvg(sx(mid.x), sy(mid.y), (e1.x - e0.x) / L, -(e1.y - e0.y) / L, { tk: pm.mk.n, tkt: pm.mk.kind === 'stick' ? undefined : pm.mk.kind, col: pm.pen.col, w: pm.pen.w }, 1);
+        }
+      });
+      if (sub.closed) d += 'Z'; else cyc = false;
+    });
+    var attr = pm.fill ? ' fill="' + colOf(pm.fill) + '"' + (pm.fo < 1 ? ' fill-opacity="' + n2(pm.fo) + '"' : '') : ' fill="none"';
+    if (pm.stroke) {
+      attr += ' stroke="' + colOf(pm.pen.col) + '" stroke-width="' + n2(pm.pen.w * k) + '"' + (pm.pen.op < 1 ? ' stroke-opacity="' + n2(pm.pen.op) + '"' : '');
+      if (pm.pen.pat) attr += ' stroke-dasharray="' + C.adjustDash(pm.pen.pat, pm.pen.w, len / k, cyc).map(function (v) { return n2(v * k); }).join(' ') + '"';
+    } else attr += ' stroke="none"';
+    if (pm.stroke || pm.fill) out += '<path d="' + d + '"' + attr + '/>';
+    out += marks;
+    if (pm.ar && pm.stroke && last) {
+      var tip = function (c, t, back) {
+        var a = C.asyPieces.at(c, t), b = C.asyPieces.at(c, t + (back ? 0.02 : -0.02)), L2 = C.hyp(a.x - b.x, a.y - b.y) || 1;
+        return [sx(a.x), sy(a.y), (a.x - b.x) / L2, -(a.y - b.y) / L2];
+      };
+      var ao = { col: pm.pen.col, w: pm.pen.w, arh: pm.ar.head, ars: pm.ar.size }, size = arrowSize(ao, len), e;
+      if (pm.ar.arrow === 'end' || pm.ar.arrow === 'both') { e = tip(last, 1, false); out += headSvg(e[0], e[1], e[2], e[3], ao, size); }
+      if (pm.ar.arrow === 'start' || pm.ar.arrow === 'both') { e = tip(firstPc, 0, true); out += headSvg(e[0], e[1], e[2], e[3], ao, size); }
+      if (pm.ar.arrow === 'mid') { e = tip(last, 0.5, false); out += headSvg(e[0] + size * k / 2 * e[2], e[1] + size * k / 2 * e[3], e[2], e[3], ao, size); }
+    }
+  }
+  return out;
 }
 
 /* ---------- labels ------------------------------------------------------------------ */
@@ -2793,7 +4608,7 @@ function selObjs() { return ui.sel.map(byId).filter(function (o) { return !!o; }
 
 /* ---------- hit testing ----------------------------------------------------- */
 
-function lineTol() { return ui.touch ? 17 : 7; }
+function lineTol() { return ui.touch ? 18 : 9; }
 function pointTol() { return ui.touch ? 24 : 11; }
 function visible(o) { return o._g && o._g.ok; }
 
@@ -2860,7 +4675,7 @@ function hitTest(px, py) {
   var pad = ui.touch ? 8 : 3;
   for (i = ui.layout.length - 1; i >= 0; i--) {
     L = ui.layout[i];
-    if (px >= L.x0 - pad && px <= L.x1 + pad && py >= L.y0 - pad && py <= L.y1 + pad) return { id: L.it.id, part: 'lab', kind: L.it.kind };
+    if (L.it.kind !== 'x' && px >= L.x0 - pad && px <= L.x1 + pad && py >= L.y0 - pad && py <= L.y1 + pad) return { id: L.it.id, part: 'lab', kind: L.it.kind };
   }
   o = nearestCurve(px, py, 'LCF');
   if (o) return { id: o.id, part: 'curve' };
@@ -3033,7 +4848,7 @@ defTool('circle', { name: 'Circle', label: 'Circle', key: 'c',
 defTool('circleR', { name: 'Circle with a set radius', label: 'Radius', key: 'r',
   hints: ['Type the radius above, then click where the centre goes.'],
   icon: '<circle cx="12" cy="12" r="8"/><path d="M12 12h8"/><circle class="d" cx="12" cy="12" r="1.9"/>',
-  next: pts(1), make: function (d, p) { return { sel: [C.add(d, { t: 'circ', k: 'cr', o: p[0].id, r: Math.max(1e-6, +ui.opts.radius || 1) })] }; } });
+  next: pts(1), make: function (d, p) { return { sel: [C.add(d, typedAs({ t: 'circ', k: 'cr', o: p[0].id, r: Math.max(1e-6, +ui.opts.radius || 1) }, 'r', 'radius'))] }; } });
 
 defTool('circle3', { name: 'Circle through three points', label: '3 points', key: '3',
   hints: ['Click the first point on the circle.', 'Click the second point.', 'Click the third point.'],
@@ -3205,7 +5020,7 @@ defTool('fixedlen', { name: 'Segment of a set length', label: 'Set length',
     C.evalDoc(d);
     var A = C.getObj(d, p[0].id)._g, ang = Math.atan2(p[1].y - A.y, p[1].x - A.x);
     if (ui.snap) ang = Math.round(ang / (PI / 36)) * (PI / 36);
-    var q = C.add(d, { t: 'pt', k: 'dist', a: p[0].id, len: Math.max(1e-6, +ui.opts.length || 1), ang: ang });
+    var q = C.add(d, typedAs({ t: 'pt', k: 'dist', a: p[0].id, len: Math.max(1e-6, +ui.opts.length || 1), ang: ang }, 'len', 'length'));
     return { sel: [C.add(d, { t: 'seg', k: 'pp', a: p[0].id, b: q })] };
   } });
 
@@ -3405,7 +5220,7 @@ function zoomAt(px, py, f) {
 }
 
 function onDown(e) {
-  if (e.target.closest && e.target.closest('.canvas-tools, .canvas-note')) return;
+  if (e.target.closest && e.target.closest('.canvas-tools, .canvas-note, .inline-edit')) return;
   ui.autoFit = false;
   ui.touch = e.pointerType === 'touch' || e.pointerType === 'pen';
   if (document.activeElement && document.activeElement !== el.canvas && document.activeElement.blur) document.activeElement.blur();
@@ -3420,7 +5235,7 @@ function onDown(e) {
   else if (ui.chooser) pr.mode = 'choose';
   else if (ui.tool === 'move') {
     pr.hit = hitTest(p.x, p.y);
-    pr.mode = pr.hit ? 'grab' : (e.shiftKey ? 'marquee' : 'pan');
+    pr.mode = pr.hit ? 'grab' : (e.shiftKey || ui.opts.multi ? 'marquee' : 'pan');   // Shift, or Select several: drag a box
   } else pr.mode = 'tool';
   if (pr.mode === 'pan') { pr.cx = view.cx; pr.cy = view.cy; }
 }
@@ -3470,7 +5285,12 @@ function onUp(e) {
       break;
     case 'grab':
       if (ui.drag) endDrag();
-      else if (!pr.moved) clickSelect(pr.hit, pr.shift || ui.opts.multi);
+      else if (!pr.moved) {
+        var now = Date.now(), lc = ui.lastClick;
+        var twice = lc && now - lc.t < 450 && lc.id === pr.hit.id && Math.abs(lc.x - p.x) < 14 && Math.abs(lc.y - p.y) < 14 && !pr.shift && !ui.opts.multi;
+        ui.lastClick = twice ? null : { t: now, id: pr.hit.id, x: p.x, y: p.y };
+        if (twice) doubleClick(pr.hit); else clickSelect(pr.hit, pr.shift || ui.opts.multi);
+      }
       break;
     case 'pan':
       if (!pr.moved && ui.tool === 'move' && !pr.shift && !ui.opts.multi && ui.sel.length) setSel([]);
@@ -3554,6 +5374,105 @@ function marqueeSelect(x0, y0, x1, y1) {
     else if (o.t === 'poly') { if (g.pts.every(function (p) { return inside(p.x, p.y); })) out.push(o.id); }
   });
   setSel(out);
+}
+
+// a value typed in the tool strip as sqrt(3) or 3/2 is remembered on the new object, so the code can say it exactly
+function typedAs(o, field, opt) {
+  var src = optSrc[opt];
+  if (src && Math.abs(C.evalNumber(src) - o[field]) < 1e-9) { o.ex = {}; o.ex[field] = src; }
+  return o;
+}
+
+/* ---------- double click: edit text in place, or take the whole shape ------------------------- */
+
+function doubleClick(hit) {
+  var o = byId(hit.id); if (!o) return;
+  if (o.t === 'txt' || o.t === 'pt' || hit.part === 'lab') { editText(o); return; }
+  var all = C.connected(doc, [o.id]);
+  if (all.length > 1) { setSel(all); toast('Whole shape selected. Drag it, restyle it or duplicate it.'); }
+  else if (o.t === 'seg' || o.t === 'arc' || o.t === 'ang') editText(o);
+}
+
+// a small box on the drawing, right where the text is
+function editText(o) {
+  closeInlineEdit();
+  var key = o.t === 'pt' ? (o.lab ? 'lab' : 'name') : 'lb', g = o._g || {}, L = null, i;
+  for (i = 0; i < ui.layout.length; i++) if (ui.layout[i].it.id === o.id) L = ui.layout[i];
+  var ax = g.x !== undefined ? g.x : g.ox !== undefined ? g.ox : g.cx !== undefined ? g.cx : (g.x0 + g.x1) / 2;
+  var ay = g.y !== undefined ? g.y : g.oy !== undefined ? g.oy : g.cy !== undefined ? g.cy : (g.y0 + g.y1) / 2;
+  var X = L ? L.x0 - 6 : sx(ax) + 8, Y = L ? L.y0 - 5 : sy(ay) - 30;
+  if (ui.sel.length !== 1 || ui.sel[0] !== o.id) setSel([o.id]);
+  var inp = h('input', { type: 'text', class: 'tex inline-edit', 'data-keys': 'tex', 'data-key': 'inline', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
+    'aria-label': key === 'name' ? 'Name of the point' : 'Text', placeholder: key === 'name' ? 'name' : 'label', value: o[key] === undefined ? '' : o[key],
+    oninput: function () { liveSet(function () { var v = inp.value; if (v === '') delete o[key]; else o[key] = v; if (key === 'lb' && o.lbm) delete o.lbm; }); },
+    onkeydown: function (e) { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); inp.blur(); } },
+    onblur: function () {
+      if (ui.inline !== inp) return;
+      ui.inline = null;
+      var v = inp.value.replace(/\s+$/, '');
+      if (ui.liveSnap) { if (v === '') delete o[key]; else o[key] = v; if (key === 'name' && !o.name) o.name = C.nextName(doc); }
+      inp.remove();
+      liveEnd(); changed();
+    } });
+  inp.style.left = Math.round(Math.max(4, Math.min(ui.W - 190, X))) + 'px';
+  inp.style.top = Math.round(Math.max(4, Math.min(ui.H - 40, Y))) + 'px';
+  el.canvas.appendChild(inp);
+  ui.inline = inp;
+  inp.focus(); inp.select();
+}
+function closeInlineEdit() { if (ui.inline) ui.inline.blur(); }
+
+/* ---------- copying ------------------------------------------------------------------------ */
+
+// one grid step, or a few when zoomed far out, so the copy sits clear of the original
+function copyStep() { return ui.minor * Math.max(1, Math.round(26 / (view.z * ui.minor))); }
+
+function onScreen(ids) {
+  for (var i = 0; i < ids.length; i++) {
+    var o = byId(ids[i]), g = o && o._g;
+    if (!g || !g.ok) continue;
+    var x = g.x !== undefined ? g.x : g.cx !== undefined ? g.cx : g.x0, y = g.y !== undefined ? g.y : g.cy !== undefined ? g.cy : g.y0;
+    if (x === undefined) continue;
+    var X = sx(x), Y = sy(y);
+    if (X >= 0 && X <= ui.W && Y >= 0 && Y <= ui.H) return true;
+  }
+  return false;
+}
+
+// add a copy n steps down and to the right, and leave it selected so it can be dragged straight away
+function placeCopy(clip, n) {
+  if (!clip || !clip.objs.length) return false;
+  if (ui.tool !== 'move') setTool('move');
+  var d = copyStep() * n, res;
+  edit(function () { res = C.pasteIn(doc, clip, d, -d); ui.sel = res.top.length ? res.top : res.ids; });
+  if (!onScreen(res.ids)) fitView();
+  return true;
+}
+
+function duplicateSelection() {
+  if (!ui.sel.length) { toast('Select something first, then duplicate it.'); return; }
+  if (placeCopy(C.copyOut(doc, ui.sel), 1)) toast('Copy made. Drag it where you want it.', 'Undo', undo);
+}
+
+function copySelection(cut) {
+  if (!ui.sel.length) return false;
+  ui.clip = C.copyOut(doc, ui.sel);
+  ui.clipN = cut ? -1 : 0;                                   // after a cut the first paste goes back where it was
+  if (cut) deleteSelection();
+  toast((cut ? 'Cut. ' : 'Copied. ') + 'Paste with Ctrl+V.');
+  return true;
+}
+
+function pasteSelection() {
+  if (!ui.clip) return false;
+  ui.clipN = (ui.clipN || 0) + 1;
+  return placeCopy(ui.clip, ui.clipN);
+}
+
+function selectWholeShape() {
+  if (!ui.sel.length) return;
+  if (ui.tool !== 'move') setTool('move');
+  setSel(C.connected(doc, ui.sel));
 }
 
 /* ---------- dragging ----------------------------------------------------------------------- */
@@ -3877,7 +5796,9 @@ function buildToolOpts() {
       n.push(optSeg('tickT', [['stick', 'Ticks'], ['cross', 'Cross'], ['circle', 'Ring'], ['tilde', 'Wave']]));
     }
     if (T === 'graph') {
-      var fid = nextId('opt');
+      var fid = nextId('opt'), aid = nextId('opt');
+      n.push(h('label', { for: aid, title: 'Draw the x and y axes with number marks' }, [h('input', { type: 'checkbox', id: aid, checked: !!doc.settings.axes,
+        onchange: function (e) { edit(function () { doc.settings.axes = e.target.checked; }); } }), 'Axes']));
       var finp = h('input', { type: 'text', id: fid, class: 'tex', 'data-keys': 'fn', 'data-key': 'opt-fn', value: ui.opts.fn, size: 16, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
         oninput: function (e) { ui.opts.fn = e.target.value; }, onkeydown: function (e) { if (e.key === 'Enter') addGraph(); } });
       n.push(h('span', { class: 'opt' }, [h('label', { for: fid, text: 'y =' }), finp, keysBtn(finp)]));
@@ -4128,8 +6049,10 @@ function orderButtons(objs) {
   ];
 }
 function commonActions(objs, extra) {
-  var hidden = !!objs[0].hide;
+  var hidden = !!objs[0].hide, more = C.connected(doc, ui.sel).length > ui.sel.length;
   return sec(null, [h('div', { class: 'actions' }, (extra || []).concat([
+    h('button', { type: 'button', class: 'btn small', text: 'Duplicate', title: 'Make a copy next to this, ready to drag away (Ctrl+D)', onclick: duplicateSelection }),
+    more ? h('button', { type: 'button', class: 'btn small', text: 'Select whole shape', title: 'Select everything joined to this, to move, restyle or duplicate it in one go', onclick: selectWholeShape }) : null,
     h('button', { type: 'button', class: 'btn small', text: hidden ? 'Show in figure' : 'Hide from figure', title: 'Hidden things stay in the editor as dotted helpers but are left out of the code',
       onclick: function () { edit(function () { apply(objs, 'hide', hidden ? undefined : 1); }); } }),
     h('button', { type: 'button', class: 'btn small danger', text: 'Delete', onclick: deleteSelection })
@@ -4399,7 +6322,7 @@ function buildFigure() {
     checkRowSetting('Draw x and y axes', 'axes', true),
     S.axes ? row('x from, to', [axNum(0, 'x from'), axNum(1, 'x to')]) : null,
     S.axes ? row('y from, to', [axNum(2, 'y from'), axNum(3, 'y to')]) : null,
-    h('details', { class: 'palette-more', open: S.extra ? true : null }, [h('summary', { text: 'Add your own Asymptote lines' }), h('div', { class: 'row block' }, [h('label', { class: 'lab', for: extraId, text: 'Added at the end of the code, not drawn in the preview' }), extra])])
+    h('details', { class: 'palette-more', open: S.extra ? true : null }, [h('summary', { text: 'Your own Asymptote lines' }), h('div', { class: 'row block' }, [h('label', { class: 'lab', for: extraId, text: 'Kept at the end of the code and drawn. You can also type straight into the code box.' }), extra])])
   ]));
 
   side.appendChild(sec('Drawing', [h('div', { class: 'actions' }, [
@@ -4447,26 +6370,113 @@ function currentCode() {
   try { return C.toAsy(doc, { scale: ui.a, measure: measureBp }); } catch (e) { return '// ' + e.message + '\n'; }
 }
 
+// While the person types in the code box: { snap, base, issues, own, pending }.
+var codeEdit = null;
+
+function paintCode(lines, flags) {
+  var html = '', i;
+  for (i = 0; i < lines.length; i++) html += '<span class="ln' + (flags[i] ? ' ' + flags[i] : '') + '">' + (highlight(lines[i]) || ' ') + '</span>';
+  el.code.innerHTML = html;
+  el.code.scrollTop = el.codeEdit.scrollTop; el.code.scrollLeft = el.codeEdit.scrollLeft;
+}
+function showCodeIssues(list, caretLine) {
+  var m = el.codeMsg, bad = list.filter(function (q) { return q.kind !== 'unseen'; }), pick = null, i;
+  if (!list.length) { m.hidden = true; return; }
+  for (i = 0; i < list.length; i++) if (list[i].line === caretLine) pick = list[i];
+  pick = pick || bad[0] || list[0];
+  m.textContent = '';
+  m.appendChild(h('b', { text: pick.line >= 0 ? 'Line ' + (pick.line + 1) + ': ' : '' }));
+  m.appendChild(document.createTextNode(pick.msg + (/[.?!]$/.test(pick.msg) ? '' : '.') + (list.length > 1 ? ' (' + (list.length - 1) + ' more)' : '')));
+  m.className = 'code-msg' + (pick.kind === 'unseen' ? ' note' : '');
+  m.hidden = false;
+}
+function caretLine() { var t = el.codeEdit; return t.value.slice(0, t.selectionStart || 0).split('\n').length - 1; }
+
 function updateCode() {
+  var lines, flags = [], i;
+  if (codeEdit) {                                   // the box shows what is being typed, not what would be written
+    lines = el.codeEdit.value.split('\n');
+    codeEdit.issues.forEach(function (q) { if (q.line >= 0) flags[q.line] = q.kind === 'unseen' ? 'note' : 'bad'; });
+    paintCode(lines, flags);
+    showCodeIssues(codeEdit.issues, caretLine());
+    return;
+  }
   var map = [], text;
   try { text = C.toAsy(doc, { scale: ui.a, measure: measureBp, map: map }); } catch (e) { text = '// Could not write the code: ' + e.message + '\n'; }
-  var key = text + '|' + ui.sel.join(',');
+  var own = doc._x ? doc._x.issues : [], key = text + '|' + ui.sel.join(',') + '|' + own.length;
   if (key === codeState.key) return;
   codeState.key = key; codeState.text = text; codeState.map = map;
-  var lines = text.split('\n'), html = '', firstOn = -1;
+  lines = text.split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
-  for (var i = 0; i < lines.length; i++) {
+  var firstOn = -1, at0 = map.extra ? map.extra[0] : 0, shown = [];
+  for (i = 0; i < lines.length; i++) {
     var id = map[i], on = id !== null && id !== undefined && ui.sel.indexOf(id) >= 0;
     if (on && firstOn < 0) firstOn = i;
-    html += '<span class="ln' + (id !== null && id !== undefined ? ' pick' : '') + (on ? ' on' : '') + '"' + (id !== null && id !== undefined ? ' data-id="' + id + '"' : '') + '>' + (highlight(lines[i]) || ' ') + '</span>';
+    flags[i] = on ? 'on' : '';
   }
-  el.code.innerHTML = html;
+  own.forEach(function (q) { var ln = at0 + q.line; shown.push({ line: ln, msg: q.msg, kind: q.kind }); flags[ln] = (flags[ln] ? flags[ln] + ' ' : '') + (q.kind === 'unseen' ? 'note' : 'bad'); });
+  var ta = el.codeEdit, shownText = lines.join('\n');
+  if (ta.value !== shownText) { var st = ta.scrollTop, sl = ta.scrollLeft, a = ta.selectionStart, focused = document.activeElement === ta; ta.value = shownText; ta.scrollTop = st; ta.scrollLeft = sl; if (focused) { try { ta.setSelectionRange(Math.min(a, shownText.length), Math.min(a, shownText.length)); } catch (e2) { /* fine */ } } }
+  paintCode(lines, flags);
+  showCodeIssues(shown, -1);
   var selKey = ui.sel.join(',');
-  if (firstOn >= 0 && selKey !== codeState.selKey && !ui.drag) {
+  if (firstOn >= 0 && selKey !== codeState.selKey && !ui.drag && document.activeElement !== ta) {
     var node = el.code.children[firstOn];
-    if (node && (node.offsetTop < el.code.scrollTop || node.offsetTop > el.code.scrollTop + el.code.clientHeight - 30)) el.code.scrollTop = Math.max(0, node.offsetTop - 40);
+    if (node && (node.offsetTop < ta.scrollTop || node.offsetTop > ta.scrollTop + ta.clientHeight - 30)) { ta.scrollTop = Math.max(0, node.offsetTop - 40); el.code.scrollTop = ta.scrollTop; }
   }
   codeState.selKey = selKey;
+}
+
+// read what was typed back into the drawing, always starting again from how things were before typing began
+function runCodeEdit() {
+  var ce = codeEdit, res; if (!ce) return;
+  ce.pending = false;
+  restore(ce.snap);
+  try { res = C.applyCode(doc, ce.base, el.codeEdit.value.replace(/\r/g, '')); }
+  catch (e) { restore(ce.snap); res = { issues: [{ line: -1, msg: 'I could not follow that edit', kind: 'error' }], own: [] }; }
+  ce.issues = res.issues; ce.own = res.own;
+  ui.sel = ui.sel.filter(function (id) { return !!byId(id); });
+  refreshInspector(); updateToolUi(); invalidate();
+}
+function beginCodeEdit() {
+  if (codeEdit) return;
+  cancelOp(); closeInlineEdit();
+  codeEdit = { snap: snapshot(), base: { text: codeState.text, map: codeState.map }, issues: [], own: [], pending: false };
+  $('livePill').textContent = 'typing';
+}
+function endCodeEdit() {
+  var ce = codeEdit; if (!ce) return;
+  if (ce.pending) runCodeEdit();
+  codeEdit = null;
+  $('livePill').textContent = 'live';
+  var lost = ce.issues.filter(function (q) { return q.kind !== 'unseen' && ce.own.indexOf(q.line) < 0; }).length;
+  if (snapshot() !== ce.snap) pushUndo(ce.snap);
+  codeState.key = '';
+  changed();
+  if (lost) toast(lost === 1 ? 'One changed line could not be read, so it was put back.' : lost + ' changed lines could not be read, so they were put back.');
+}
+function wireCodeEditor() {
+  var ta = el.codeEdit;
+  ta.addEventListener('input', function () {
+    beginCodeEdit();
+    if (!codeEdit.pending) { codeEdit.pending = true; requestAnimationFrame(runCodeEdit); }
+    updateCode();
+  });
+  ta.addEventListener('blur', endCodeEdit);
+  ta.addEventListener('scroll', function () { el.code.scrollTop = ta.scrollTop; el.code.scrollLeft = ta.scrollLeft; });
+  ta.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ta.blur(); }
+  });
+  // putting the cursor on a line picks out the thing that line draws
+  function pick() {
+    if (codeEdit) { showCodeIssues(codeEdit.issues, caretLine()); return; }
+    if (ta.selectionStart !== ta.selectionEnd) return;
+    var id = codeState.map[caretLine()];
+    if (id !== null && id !== undefined && byId(id) && !(ui.sel.length === 1 && ui.sel[0] === id)) { if (ui.tool !== 'move') setTool('move'); setSel([id]); }
+  }
+  ta.addEventListener('click', pick);
+  ta.addEventListener('keyup', function (e) { if (/^(Arrow|Home|End|Page)/.test(e.key)) pick(); });
 }
 
 function copyText(text, done) {
@@ -4762,7 +6772,11 @@ var GUIDE = [
 <table><tr><th>To do this</th><th>Do this</th></tr>
 <tr><td>Move the view</td><td>Drag empty space with the Move tool. With any other tool, hold <kbd>Space</kbd> and drag, or drag with the right mouse button. On a touch screen use two fingers.</td></tr>
 <tr><td>Zoom</td><td>Mouse wheel, pinch, or the <b>+</b> and <b>&minus;</b> buttons. <b>Fit</b> (or <kbd>0</kbd>) shows the whole drawing.</td></tr>
-<tr><td>Select</td><td>Click it with the Move tool. Hold <kbd>Shift</kbd> to add more, or drag a box with <kbd>Shift</kbd> held. On a touch screen tick <b>Select several</b>.</td></tr>
+<tr><td>Select</td><td>Click it with the Move tool. Hold <kbd>Shift</kbd> to add more.</td></tr>
+<tr><td>Select a whole shape</td><td>Double-click one of its lines, or select one and press <b>Select whole shape</b>. Everything joined to it is selected, so it moves, restyles and copies as one piece.</td></tr>
+<tr><td>Select with a box</td><td>Tick <b>Select several</b> and drag a box round the things you want (mouse or finger), or hold <kbd>Shift</kbd> and drag.</td></tr>
+<tr><td>Copy a shape</td><td>Select it and press <b>Duplicate</b> (<kbd>Ctrl</kbd>+<kbd>D</kbd>). The copy appears beside it, already selected: drag it where you want. <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> work too, even into another drawing.</td></tr>
+<tr><td>Change text on the drawing</td><td>Double-click a name, a label or a piece of text and type.</td></tr>
 <tr><td>Undo, redo</td><td>The buttons at the top right, or <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>.</td></tr>
 <tr><td>Delete</td><td>Select it and press <kbd>Delete</kbd>, or use the Delete button in the panel. Anything built on it goes too.</td></tr>
 <tr><td>Stop a tool half way</td><td><kbd>Esc</kbd>, or the Cancel button in the strip.</td></tr>
@@ -4900,15 +6914,39 @@ var GUIDE = [
 <p>The small grey note at the bottom of the canvas shows the size the compiled figure will have. Line thickness, point size, tick length, tick spacing and angle radius are sliders here too, all in bp.</p>
 <p>The canvas is a true preview: line widths, dot sizes, dash lengths, tick marks and label positions follow Asymptote's own rules. One effect of that may surprise you. With <b>Fit inside</b>, pulling a point far out makes the labels and lines look bigger, because the whole drawing is being squeezed harder into the same 8 cm.</p>` },
 
-  { id: 'code', title: 'Getting the code', html: `
+  { id: 'code', title: 'The code: copy it, type in it, loops', html: `
 <p>The code under the drawing is always complete and current.</p>
 <ul>
 <li><b>Copy code</b> copies it. <b>Download</b> saves it as a file.</li>
 <li><b>.asy</b> is a plain Asymptote file. <b>LaTeX</b> wraps it in <code>\\begin{asy} ... \\end{asy}</code> for a document that loads the <code>asymptote</code> package. <b>AoPS</b> wraps it in <code>[asy] ... [/asy]</code> for the forum.</li>
 <li>Click something in the drawing and its lines of code light up. Click a line of code and the thing it draws is selected.</li>
-<li><b>Taller</b> gives the code more room.</li>
+<li>Drag the top edge of the code box to resize it, or press <b>Taller</b>.</li>
 </ul>
-<p>Under <b>Code</b> in the figure settings you can choose how many decimals are written, switch the comments off, add x and y axes, and add your own Asymptote lines, which are appended to the end untouched.</p>
+<h3>Typing in the code</h3>
+<p>The code box is a text box. Click in it and type; the drawing follows as you go, and the label beside the title says <b>typing</b>.</p>
+<table><tr><th>Type this</th><th>What happens</th></tr>
+<tr><td>Change the numbers in <code>pair A = (0, 0);</code></td><td>Point A moves. <code>sqrt(3)</code>, <code>3/2</code> and <code>pi/3</code> are fine.</td></tr>
+<tr><td>Change <code>pair A</code> to <code>pair P</code></td><td>The point is renamed everywhere.</td></tr>
+<tr><td>Add <code>red+linewidth(1.2)+dashed</code>, <code>Arrow</code> to a <code>draw</code> line</td><td>That line is restyled.</td></tr>
+<tr><td>A new line: <code>pair D = (2, 3);</code> <code>draw(A--D);</code> <code>draw(circle(A, 2));</code> <code>dot("$D$", D, N);</code> <code>label("$x$", (1, 1));</code> <code>fill(A--B--C--cycle, lightblue);</code></td><td>A new point, line, circle, name, text or fill that you can then drag and restyle like anything drawn by hand.</td></tr>
+<tr><td>Delete a line</td><td>The thing it draws is removed.</td></tr>
+<tr><td>Paste a whole short program</td><td>It is turned into a drawing.</td></tr>
+</table>
+<p>Click away (or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>) when you are done and the code is written out neatly again. One <b>Undo</b> takes back everything you typed. If a line cannot be read, a note under the box says which line and why.</p>
+<h3>Loops and your own code</h3>
+<p>Anything beyond single shapes is kept exactly as you typed it, in a part at the end headed <code>// your own code</code>, and drawn in the preview by a small reader built into the page. That covers:</p>
+<ul>
+<li><code>for</code> and <code>while</code> loops, <code>if</code> and <code>else</code>, your own functions.</li>
+<li>Variables of type <code>real</code>, <code>int</code>, <code>pair</code>, <code>path</code>, <code>pen</code>, <code>string</code>, and lists such as <code>pair[] P = {A, B, C};</code>.</li>
+<li><code>draw</code>, <code>dot</code>, <code>label</code>, <code>fill</code>, <code>filldraw</code> with pens, arrows and tick marks; <code>circle</code>, <code>arc</code>, <code>box</code>, <code>polygon</code>, <code>graph</code>; <code>shift</code>, <code>scale</code>, <code>rotate</code>, <code>reflect</code>; <code>dir</code>, <code>midpoint</code>, <code>extension</code>, <code>intersectionpoint</code>, <code>foot</code>, <code>circumcenter</code>, <code>incenter</code> and the usual maths functions.</li>
+</ul>
+<p>The points of the drawing are there by name, so a loop can use <code>A</code> and <code>B</code>, and it moves with them when you drag. For example:</p>
+<pre>for (int i = 0; i &lt;= 4; ++i) {
+  draw((i, 0)--(i, 4), gray);
+  draw((0, i)--(4, i), gray);
+}</pre>
+<p>Write <code>++i</code>, not <code>i++</code>: Asymptote has no <code>i++</code>. Curved paths made with <code>..</code>, axes, <code>clip</code> and 3D are kept in your code but not shown here; a grey note says so. The preview's reader is a helper, not Asymptote itself, so compile the code for the final word.</p>
+<p>Under <b>Code</b> in the figure settings you can choose how many decimals are written, switch the comments off and add x and y axes.</p>
 <p>To compile a file: <code>asy -f pdf figure.asy</code>. The code needs only what ships with Asymptote: <code>markers</code> for ticks and angle marks, <code>graph</code> for graphs and axes.</p>` },
 
   { id: 'graphs', title: 'Graphs and axes', html: `
@@ -4932,6 +6970,7 @@ var GUIDE = [
 <tr><td><kbd>Delete</kbd></td><td>Delete the selection</td><td>Arrow keys</td><td>Nudge the selection (<kbd>Shift</kbd> for bigger steps)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select everything</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the drawing</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate the selection</td><td><kbd>Ctrl</kbd>+<kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd></td><td>Copy, cut, paste</td></tr>
 <tr><td><kbd>+</kbd> <kbd>&minus;</kbd></td><td>Zoom</td><td><kbd>0</kbd></td><td>Fit in view</td></tr>
 <tr><td><kbd>Space</kbd> + drag</td><td>Move the view with any tool</td><td><kbd>Alt</kbd> + drag</td><td>Ignore snapping</td></tr>
 </table>` },
@@ -4958,12 +6997,24 @@ var GUIDE = [
 <li>When something cannot exist in the current position, such as an intersection of two circles that have moved apart, it disappears from the drawing and the code and comes back when it can.</li>
 <li>Labels and marks follow Asymptote's sizes closely, but the preview is not a TeX engine. Check unusual formulas in the compiled figure.</li>
 <li>Fonts other than Computer Modern are shown with a similar-looking stand-in.</li>
-<li>Your own extra Asymptote lines are passed through to the code but not drawn on the canvas.</li>
+<li>Your own code is drawn by a small reader built into the page. It covers loops, variables, functions and the common drawing commands, but not all of Asymptote: curved <code>..</code> paths, axes and 3D are kept in the code without being shown.</li>
 </ul>` }
 ];
 
 /* Built-in answers. q is the question as a heading, k the extra words that should find it. */
 var HELP = [
+  { q: 'Type in the code and have the drawing change', k: 'edit type change write code text box asymptote directly by hand coordinates update live two way retype modify', go: 'guide', sec: 'code',
+    a: '<p>Click in the code box under the drawing and type. The drawing follows straight away.</p><ol><li>Change the numbers in a <code>pair A = (0, 0);</code> line to move a point.</li><li>Add a pen to a <code>draw</code> line, such as <code>draw(A--B, red+dashed);</code>.</li><li>Add new lines: <code>pair D = (2, 3);</code>, <code>draw(A--D);</code>, <code>draw(circle(A, 2));</code>, <code>dot("$D$", D, N);</code>.</li><li>Delete a line to remove what it draws.</li></ol><p>Click away when done. One Undo takes it all back. A note under the box names any line that could not be read.</p>' },
+  { q: 'Use a for loop or my own functions', k: 'loop loops for while repeat grid many dots lines program function own variable array if else code iterate', go: 'guide', sec: 'code',
+    a: '<p>Type the loop into the code box, for example:</p><pre>for (int i = 0; i &lt; 5; ++i) dot((i, 0), red);</pre><p>It is drawn at once and kept word for word at the end of the code, under <code>// your own code</code>. Loops can use the points of the drawing by name (<code>A</code>, <code>B</code>) and move with them. <code>while</code>, <code>if</code>, variables, lists and your own functions work too. Write <code>++i</code>, not <code>i++</code>.</p>' },
+  { q: 'Copy or duplicate a shape', k: 'copy duplicate clone paste repeat another same again second twice rectangle triangle shape figure ctrl c v d cut', tool: 'move',
+    a: '<ol><li>Pick <b>Move</b> and double-click one line of the shape. The whole shape is selected.</li><li>Press <b>Duplicate</b> in the panel (or <kbd>Ctrl</kbd>+<kbd>D</kbd>).</li><li>The copy appears beside the original, already selected. Drag it where you want it.</li></ol><p>To copy only part of a figure, select just those pieces first: Shift-click them, or tick <b>Select several</b> and drag a box round them. <kbd>Ctrl</kbd>+<kbd>C</kbd> then <kbd>Ctrl</kbd>+<kbd>V</kbd> also works, and pastes into a new drawing too.</p>' },
+  { q: 'Select a whole shape at once', k: 'select whole entire all shape figure group together box marquee drag image easier pick everything rectangle', tool: 'move',
+    a: '<p>Three ways, all with the <b>Move</b> tool:</p><ol><li><b>Double-click</b> one of its lines. Everything joined to that line is selected.</li><li>Select one piece and press <b>Select whole shape</b> in the panel.</li><li>Tick <b>Select several</b> above the drawing and drag a box round what you want.</li></ol><p>Then drag any selected piece to move them all, or restyle, duplicate or delete them together.</p>' },
+  { q: 'Change a name, label or text', k: 'edit change text label name rename words retype fix typo wording double click', tool: 'move',
+    a: '<p><b>Double-click</b> the name, label or text on the drawing and type; press Enter when done. The same boxes are in the panel on the right whenever the thing is selected.</p>' },
+  { q: 'Make the code box bigger or smaller', k: 'code box panel size resize bigger smaller taller shorter height drag enlarge', go: 'guide', sec: 'code',
+    a: '<p>Drag the top edge of the code box up or down (there is a small bar in the middle of the edge). Double-click the edge to put it back. <b>Taller</b> jumps to a large size in one click.</p>' },
   { q: 'Type a square root, fraction or power in a label', k: 'sqrt square root roots radical surd cube fraction over power exponent squared subscript keyboard keys keypad pad maths math symbols type label write', go: 'guide', sec: 'text',
     a: '<ol><li>Select the segment, angle, point or text and click in its <b>Label</b>, <b>Name</b> or <b>Text</b> box. A pad of maths keys opens beside it.</li><li>Press the root key and type what goes under it. For 3&radic;2 type <code>3</code> first.</li><li>For a fraction press the fraction key, type the top, press <b>&rarr;</b> on the pad twice, type the bottom.</li><li>To put a root or a fraction round something already typed, select it first and then press the key.</li></ol><p>No pad? Press the small root button at the right of the box. You can also type <code>sqrt(3)</code> or <code>&radic;3</code> yourself.</p>' },
   { q: 'Type Greek letters, a degree sign or geometry signs', k: 'greek letter letters write alpha beta gamma theta pi omega phi degree degrees sign symbol symbols angle triangle parallel perpendicular congruent similar bar overline arc vector prime keyboard keys', go: 'guide', sec: 'text',
@@ -5079,7 +7130,7 @@ var HELP = [
   { q: 'Put AsyPad on GitHub', k: 'github pages deploy host publish website repository vercel upload online', go: 'guide', sec: 'github',
     a: '<ol><li>Create a public repository and upload <code>index.html</code>.</li><li>Open <b>Settings</b>, then <b>Pages</b>.</li><li>Set <b>Source</b> to <b>Deploy from a branch</b>, pick <code>main</code> and <code>/ (root)</code>, and save.</li></ol><p>The page is then live at <code>your-name.github.io/your-repository</code>.</p>' },
   { q: 'Add my own Asymptote code or LaTeX packages', k: 'custom own code extra asymptote lines preamble package usepackage add manual', go: 'figure',
-    a: '<p>Click empty space. Under <b>Code</b>, open <b>Add your own Asymptote lines</b>; they are appended to the end of the code. Under <b>Text</b>, <b>Extra LaTeX preamble</b> adds lines such as <code>\\usepackage{amssymb}</code>.</p>' },
+    a: '<p>Type it straight into the code box under the drawing. Simple lines become things you can drag; loops and anything longer are kept as written under <code>// your own code</code> and drawn too. For LaTeX packages, click empty space and under <b>Text</b> open <b>Extra LaTeX preamble</b>, for lines such as <code>\\usepackage{amssymb}</code>.</p>', sec: 'code' },
   { q: 'Why do my labels change size when I move a point?', k: 'labels text grow shrink bigger smaller change size preview scale why lines thicker', go: 'guide', sec: 'size',
     a: '<p>With <b>Fit inside</b>, Asymptote squeezes the whole drawing into the size you chose, while text and lines keep their real size. Spread the drawing out and the text looks bigger next to it. The canvas shows exactly that. Choose <b>Fixed scale</b> in the figure settings if you would rather it stayed put.</p>' }
 ];
@@ -5432,6 +7483,12 @@ function onKey(e) {
     else if (k === 'y') { e.preventDefault(); redo(); }
     else if (k === 'a') { e.preventDefault(); setTool('move'); setSel(doc.objs.map(function (o) { return o.id; })); }
     else if (k === 's') { e.preventDefault(); saveDrawing(); }
+    else if (k === 'd') { e.preventDefault(); duplicateSelection(); }
+    else if (k === 'c' || k === 'x') {                       // leave text the person has highlighted (the code, say) to the browser
+      var picked = window.getSelection ? String(window.getSelection()) : '';
+      if (ui.sel.length && !picked) { if (k === 'x') e.preventDefault(); copySelection(k === 'x'); }
+    }
+    else if (k === 'v') { if (ui.clip) { e.preventDefault(); pasteSelection(); } }
     return;
   }
   if (e.altKey) return;
@@ -5470,7 +7527,7 @@ function loadKatex() {
 }
 
 function start(hot) {
-  ['canvas', 'rail', 'side', 'code', 'toast', 'toolName', 'toolHint', 'toolOpts', 'btnUndo', 'btnRedo', 'btnPaper', 'tabbar', 'fileInput'].forEach(function (id) { el[id] = $(id); });
+  ['canvas', 'rail', 'side', 'code', 'codeEdit', 'codeMsg', 'toast', 'toolName', 'toolHint', 'toolOpts', 'btnUndo', 'btnRedo', 'btnPaper', 'tabbar', 'fileInput'].forEach(function (id) { el[id] = $(id); });
   el.grid = $('gridSvg'); el.draw = $('drawSvg'); el.over = $('overSvg'); el.labels = $('labels'); el.readout = $('sizeReadout');
 
   loadPrefs();
@@ -5547,9 +7604,31 @@ function start(hot) {
   $('btnDownload').addEventListener('click', function () { saveFile(doc.settings.format === 'latex' ? 'figure.tex' : doc.settings.format === 'aops' ? 'figure.txt' : 'figure.asy', currentCode(), 'Asymptote code'); });
   $('btnCodeSize').addEventListener('click', function () {
     prefs.tall = !prefs.tall; savePrefs();
+    $('codepane').style.removeProperty('--code-h'); prefs.codeH = 0;
     $('codepane').classList.toggle('tall', prefs.tall); $('btnCodeSize').textContent = prefs.tall ? 'Shorter' : 'Taller';
+    resize();
   });
   if (prefs.tall) { $('codepane').classList.add('tall'); $('btnCodeSize').textContent = 'Shorter'; }
+  // drag the top edge of the code box to resize it
+  (function () {
+    var grip = $('codeGrip'), pane = $('codepane'), start = null;
+    function setH(px) {
+      var max = pane.parentNode.clientHeight * 0.85;
+      px = Math.round(Math.max(64, Math.min(max, px)));
+      pane.classList.remove('tall'); $('btnCodeSize').textContent = 'Taller'; prefs.tall = false;
+      pane.style.setProperty('--code-h', px + 'px'); prefs.codeH = px;
+      resize();
+    }
+    if (prefs.codeH > 0 && !prefs.tall) pane.style.setProperty('--code-h', prefs.codeH + 'px');
+    grip.addEventListener('pointerdown', function (e) { start = { y: e.clientY, h: pane.offsetHeight }; grip.classList.add('on'); try { grip.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } e.preventDefault(); });
+    grip.addEventListener('pointermove', function (e) { if (start) setH(start.h + (start.y - e.clientY)); });
+    function end() { if (start) { start = null; grip.classList.remove('on'); savePrefs(); } }
+    grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+    grip.addEventListener('dblclick', function () { pane.style.removeProperty('--code-h'); prefs.codeH = 0; savePrefs(); resize(); });
+    grip.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); setH(pane.offsetHeight + (e.key === 'ArrowUp' ? 24 : -24)); savePrefs(); }
+    });
+  })();
   var fb = $('formatSeg').querySelectorAll('button');
   function syncFormat() {
     for (var i = 0; i < fb.length; i++) fb[i].setAttribute('aria-pressed', fb[i].getAttribute('data-v') === doc.settings.format ? 'true' : 'false');
@@ -5557,12 +7636,7 @@ function start(hot) {
   }
   for (var i = 0; i < fb.length; i++) fb[i].addEventListener('click', function (e) { var v = e.currentTarget.getAttribute('data-v'); edit(function () { doc.settings.format = v; }); syncFormat(); });
   ui.syncFormat = syncFormat;
-  el.code.addEventListener('click', function (e) {
-    var ln = e.target.closest ? e.target.closest('.ln.pick') : null;
-    if (!ln || String(window.getSelection && window.getSelection()).length) return;
-    var id = +ln.getAttribute('data-id');
-    if (byId(id)) { setTool('move'); setSel([id]); }
-  });
+  wireCodeEditor();
 
   // phone layout
   el.tabbar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) showSheet(b.getAttribute('data-sheet')); });
@@ -5607,6 +7681,7 @@ window.AsyPad = {
   core: C,
   state: function () { return { doc: doc, view: view, ui: ui }; },
   code: function () { return currentCode(); },
+  codeIssues: function () { return codeEdit ? codeEdit.issues : (doc._x ? doc._x.issues : []); },
   open: function (data) { openDrawingText(typeof data === 'string' ? data : JSON.stringify(data)); },
   tool: setTool, select: setSel, fit: fitView
 };

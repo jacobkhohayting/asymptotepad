@@ -18,7 +18,11 @@ var GUIDE = [
 <table><tr><th>To do this</th><th>Do this</th></tr>
 <tr><td>Move the view</td><td>Drag empty space with the Move tool. With any other tool, hold <kbd>Space</kbd> and drag, or drag with the right mouse button. On a touch screen use two fingers.</td></tr>
 <tr><td>Zoom</td><td>Mouse wheel, pinch, or the <b>+</b> and <b>&minus;</b> buttons. <b>Fit</b> (or <kbd>0</kbd>) shows the whole drawing.</td></tr>
-<tr><td>Select</td><td>Click it with the Move tool. Hold <kbd>Shift</kbd> to add more, or drag a box with <kbd>Shift</kbd> held. On a touch screen tick <b>Select several</b>.</td></tr>
+<tr><td>Select</td><td>Click it with the Move tool. Hold <kbd>Shift</kbd> to add more.</td></tr>
+<tr><td>Select a whole shape</td><td>Double-click one of its lines, or select one and press <b>Select whole shape</b>. Everything joined to it is selected, so it moves, restyles and copies as one piece.</td></tr>
+<tr><td>Select with a box</td><td>Tick <b>Select several</b> and drag a box round the things you want (mouse or finger), or hold <kbd>Shift</kbd> and drag.</td></tr>
+<tr><td>Copy a shape</td><td>Select it and press <b>Duplicate</b> (<kbd>Ctrl</kbd>+<kbd>D</kbd>). The copy appears beside it, already selected: drag it where you want. <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> work too, even into another drawing.</td></tr>
+<tr><td>Change text on the drawing</td><td>Double-click a name, a label or a piece of text and type.</td></tr>
 <tr><td>Undo, redo</td><td>The buttons at the top right, or <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>.</td></tr>
 <tr><td>Delete</td><td>Select it and press <kbd>Delete</kbd>, or use the Delete button in the panel. Anything built on it goes too.</td></tr>
 <tr><td>Stop a tool half way</td><td><kbd>Esc</kbd>, or the Cancel button in the strip.</td></tr>
@@ -156,15 +160,39 @@ var GUIDE = [
 <p>The small grey note at the bottom of the canvas shows the size the compiled figure will have. Line thickness, point size, tick length, tick spacing and angle radius are sliders here too, all in bp.</p>
 <p>The canvas is a true preview: line widths, dot sizes, dash lengths, tick marks and label positions follow Asymptote's own rules. One effect of that may surprise you. With <b>Fit inside</b>, pulling a point far out makes the labels and lines look bigger, because the whole drawing is being squeezed harder into the same 8 cm.</p>` },
 
-  { id: 'code', title: 'Getting the code', html: `
+  { id: 'code', title: 'The code: copy it, type in it, loops', html: `
 <p>The code under the drawing is always complete and current.</p>
 <ul>
 <li><b>Copy code</b> copies it. <b>Download</b> saves it as a file.</li>
 <li><b>.asy</b> is a plain Asymptote file. <b>LaTeX</b> wraps it in <code>\\begin{asy} ... \\end{asy}</code> for a document that loads the <code>asymptote</code> package. <b>AoPS</b> wraps it in <code>[asy] ... [/asy]</code> for the forum.</li>
 <li>Click something in the drawing and its lines of code light up. Click a line of code and the thing it draws is selected.</li>
-<li><b>Taller</b> gives the code more room.</li>
+<li>Drag the top edge of the code box to resize it, or press <b>Taller</b>.</li>
 </ul>
-<p>Under <b>Code</b> in the figure settings you can choose how many decimals are written, switch the comments off, add x and y axes, and add your own Asymptote lines, which are appended to the end untouched.</p>
+<h3>Typing in the code</h3>
+<p>The code box is a text box. Click in it and type; the drawing follows as you go, and the label beside the title says <b>typing</b>.</p>
+<table><tr><th>Type this</th><th>What happens</th></tr>
+<tr><td>Change the numbers in <code>pair A = (0, 0);</code></td><td>Point A moves. <code>sqrt(3)</code>, <code>3/2</code> and <code>pi/3</code> are fine.</td></tr>
+<tr><td>Change <code>pair A</code> to <code>pair P</code></td><td>The point is renamed everywhere.</td></tr>
+<tr><td>Add <code>red+linewidth(1.2)+dashed</code>, <code>Arrow</code> to a <code>draw</code> line</td><td>That line is restyled.</td></tr>
+<tr><td>A new line: <code>pair D = (2, 3);</code> <code>draw(A--D);</code> <code>draw(circle(A, 2));</code> <code>dot("$D$", D, N);</code> <code>label("$x$", (1, 1));</code> <code>fill(A--B--C--cycle, lightblue);</code></td><td>A new point, line, circle, name, text or fill that you can then drag and restyle like anything drawn by hand.</td></tr>
+<tr><td>Delete a line</td><td>The thing it draws is removed.</td></tr>
+<tr><td>Paste a whole short program</td><td>It is turned into a drawing.</td></tr>
+</table>
+<p>Click away (or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>) when you are done and the code is written out neatly again. One <b>Undo</b> takes back everything you typed. If a line cannot be read, a note under the box says which line and why.</p>
+<h3>Loops and your own code</h3>
+<p>Anything beyond single shapes is kept exactly as you typed it, in a part at the end headed <code>// your own code</code>, and drawn in the preview by a small reader built into the page. That covers:</p>
+<ul>
+<li><code>for</code> and <code>while</code> loops, <code>if</code> and <code>else</code>, your own functions.</li>
+<li>Variables of type <code>real</code>, <code>int</code>, <code>pair</code>, <code>path</code>, <code>pen</code>, <code>string</code>, and lists such as <code>pair[] P = {A, B, C};</code>.</li>
+<li><code>draw</code>, <code>dot</code>, <code>label</code>, <code>fill</code>, <code>filldraw</code> with pens, arrows and tick marks; <code>circle</code>, <code>arc</code>, <code>box</code>, <code>polygon</code>, <code>graph</code>; <code>shift</code>, <code>scale</code>, <code>rotate</code>, <code>reflect</code>; <code>dir</code>, <code>midpoint</code>, <code>extension</code>, <code>intersectionpoint</code>, <code>foot</code>, <code>circumcenter</code>, <code>incenter</code> and the usual maths functions.</li>
+</ul>
+<p>The points of the drawing are there by name, so a loop can use <code>A</code> and <code>B</code>, and it moves with them when you drag. For example:</p>
+<pre>for (int i = 0; i &lt;= 4; ++i) {
+  draw((i, 0)--(i, 4), gray);
+  draw((0, i)--(4, i), gray);
+}</pre>
+<p>Write <code>++i</code>, not <code>i++</code>: Asymptote has no <code>i++</code>. Curved paths made with <code>..</code>, axes, <code>clip</code> and 3D are kept in your code but not shown here; a grey note says so. The preview's reader is a helper, not Asymptote itself, so compile the code for the final word.</p>
+<p>Under <b>Code</b> in the figure settings you can choose how many decimals are written, switch the comments off and add x and y axes.</p>
 <p>To compile a file: <code>asy -f pdf figure.asy</code>. The code needs only what ships with Asymptote: <code>markers</code> for ticks and angle marks, <code>graph</code> for graphs and axes.</p>` },
 
   { id: 'graphs', title: 'Graphs and axes', html: `
@@ -188,6 +216,7 @@ var GUIDE = [
 <tr><td><kbd>Delete</kbd></td><td>Delete the selection</td><td>Arrow keys</td><td>Nudge the selection (<kbd>Shift</kbd> for bigger steps)</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select everything</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the drawing</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate the selection</td><td><kbd>Ctrl</kbd>+<kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd></td><td>Copy, cut, paste</td></tr>
 <tr><td><kbd>+</kbd> <kbd>&minus;</kbd></td><td>Zoom</td><td><kbd>0</kbd></td><td>Fit in view</td></tr>
 <tr><td><kbd>Space</kbd> + drag</td><td>Move the view with any tool</td><td><kbd>Alt</kbd> + drag</td><td>Ignore snapping</td></tr>
 </table>` },
@@ -214,12 +243,24 @@ var GUIDE = [
 <li>When something cannot exist in the current position, such as an intersection of two circles that have moved apart, it disappears from the drawing and the code and comes back when it can.</li>
 <li>Labels and marks follow Asymptote's sizes closely, but the preview is not a TeX engine. Check unusual formulas in the compiled figure.</li>
 <li>Fonts other than Computer Modern are shown with a similar-looking stand-in.</li>
-<li>Your own extra Asymptote lines are passed through to the code but not drawn on the canvas.</li>
+<li>Your own code is drawn by a small reader built into the page. It covers loops, variables, functions and the common drawing commands, but not all of Asymptote: curved <code>..</code> paths, axes and 3D are kept in the code without being shown.</li>
 </ul>` }
 ];
 
 /* Built-in answers. q is the question as a heading, k the extra words that should find it. */
 var HELP = [
+  { q: 'Type in the code and have the drawing change', k: 'edit type change write code text box asymptote directly by hand coordinates update live two way retype modify', go: 'guide', sec: 'code',
+    a: '<p>Click in the code box under the drawing and type. The drawing follows straight away.</p><ol><li>Change the numbers in a <code>pair A = (0, 0);</code> line to move a point.</li><li>Add a pen to a <code>draw</code> line, such as <code>draw(A--B, red+dashed);</code>.</li><li>Add new lines: <code>pair D = (2, 3);</code>, <code>draw(A--D);</code>, <code>draw(circle(A, 2));</code>, <code>dot("$D$", D, N);</code>.</li><li>Delete a line to remove what it draws.</li></ol><p>Click away when done. One Undo takes it all back. A note under the box names any line that could not be read.</p>' },
+  { q: 'Use a for loop or my own functions', k: 'loop loops for while repeat grid many dots lines program function own variable array if else code iterate', go: 'guide', sec: 'code',
+    a: '<p>Type the loop into the code box, for example:</p><pre>for (int i = 0; i &lt; 5; ++i) dot((i, 0), red);</pre><p>It is drawn at once and kept word for word at the end of the code, under <code>// your own code</code>. Loops can use the points of the drawing by name (<code>A</code>, <code>B</code>) and move with them. <code>while</code>, <code>if</code>, variables, lists and your own functions work too. Write <code>++i</code>, not <code>i++</code>.</p>' },
+  { q: 'Copy or duplicate a shape', k: 'copy duplicate clone paste repeat another same again second twice rectangle triangle shape figure ctrl c v d cut', tool: 'move',
+    a: '<ol><li>Pick <b>Move</b> and double-click one line of the shape. The whole shape is selected.</li><li>Press <b>Duplicate</b> in the panel (or <kbd>Ctrl</kbd>+<kbd>D</kbd>).</li><li>The copy appears beside the original, already selected. Drag it where you want it.</li></ol><p>To copy only part of a figure, select just those pieces first: Shift-click them, or tick <b>Select several</b> and drag a box round them. <kbd>Ctrl</kbd>+<kbd>C</kbd> then <kbd>Ctrl</kbd>+<kbd>V</kbd> also works, and pastes into a new drawing too.</p>' },
+  { q: 'Select a whole shape at once', k: 'select whole entire all shape figure group together box marquee drag image easier pick everything rectangle', tool: 'move',
+    a: '<p>Three ways, all with the <b>Move</b> tool:</p><ol><li><b>Double-click</b> one of its lines. Everything joined to that line is selected.</li><li>Select one piece and press <b>Select whole shape</b> in the panel.</li><li>Tick <b>Select several</b> above the drawing and drag a box round what you want.</li></ol><p>Then drag any selected piece to move them all, or restyle, duplicate or delete them together.</p>' },
+  { q: 'Change a name, label or text', k: 'edit change text label name rename words retype fix typo wording double click', tool: 'move',
+    a: '<p><b>Double-click</b> the name, label or text on the drawing and type; press Enter when done. The same boxes are in the panel on the right whenever the thing is selected.</p>' },
+  { q: 'Make the code box bigger or smaller', k: 'code box panel size resize bigger smaller taller shorter height drag enlarge', go: 'guide', sec: 'code',
+    a: '<p>Drag the top edge of the code box up or down (there is a small bar in the middle of the edge). Double-click the edge to put it back. <b>Taller</b> jumps to a large size in one click.</p>' },
   { q: 'Type a square root, fraction or power in a label', k: 'sqrt square root roots radical surd cube fraction over power exponent squared subscript keyboard keys keypad pad maths math symbols type label write', go: 'guide', sec: 'text',
     a: '<ol><li>Select the segment, angle, point or text and click in its <b>Label</b>, <b>Name</b> or <b>Text</b> box. A pad of maths keys opens beside it.</li><li>Press the root key and type what goes under it. For 3&radic;2 type <code>3</code> first.</li><li>For a fraction press the fraction key, type the top, press <b>&rarr;</b> on the pad twice, type the bottom.</li><li>To put a root or a fraction round something already typed, select it first and then press the key.</li></ol><p>No pad? Press the small root button at the right of the box. You can also type <code>sqrt(3)</code> or <code>&radic;3</code> yourself.</p>' },
   { q: 'Type Greek letters, a degree sign or geometry signs', k: 'greek letter letters write alpha beta gamma theta pi omega phi degree degrees sign symbol symbols angle triangle parallel perpendicular congruent similar bar overline arc vector prime keyboard keys', go: 'guide', sec: 'text',
@@ -335,7 +376,7 @@ var HELP = [
   { q: 'Put AsyPad on GitHub', k: 'github pages deploy host publish website repository vercel upload online', go: 'guide', sec: 'github',
     a: '<ol><li>Create a public repository and upload <code>index.html</code>.</li><li>Open <b>Settings</b>, then <b>Pages</b>.</li><li>Set <b>Source</b> to <b>Deploy from a branch</b>, pick <code>main</code> and <code>/ (root)</code>, and save.</li></ol><p>The page is then live at <code>your-name.github.io/your-repository</code>.</p>' },
   { q: 'Add my own Asymptote code or LaTeX packages', k: 'custom own code extra asymptote lines preamble package usepackage add manual', go: 'figure',
-    a: '<p>Click empty space. Under <b>Code</b>, open <b>Add your own Asymptote lines</b>; they are appended to the end of the code. Under <b>Text</b>, <b>Extra LaTeX preamble</b> adds lines such as <code>\\usepackage{amssymb}</code>.</p>' },
+    a: '<p>Type it straight into the code box under the drawing. Simple lines become things you can drag; loops and anything longer are kept as written under <code>// your own code</code> and drawn too. For LaTeX packages, click empty space and under <b>Text</b> open <b>Extra LaTeX preamble</b>, for lines such as <code>\\usepackage{amssymb}</code>.</p>', sec: 'code' },
   { q: 'Why do my labels change size when I move a point?', k: 'labels text grow shrink bigger smaller change size preview scale why lines thicker', go: 'guide', sec: 'size',
     a: '<p>With <b>Fit inside</b>, Asymptote squeezes the whole drawing into the size you chose, while text and lines keep their real size. Spread the drawing out and the text looks bigger next to it. The canvas shows exactly that. Choose <b>Fixed scale</b> in the figure settings if you would rather it stayed put.</p>' }
 ];

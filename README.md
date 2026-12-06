@@ -22,6 +22,8 @@ The page loads two things from the web: the interface font (Recursive, from Goog
 
 **Draw**
 
+- **Type in the code.** The code box is editable: change a coordinate, a pen or a label and the drawing follows; new `pair`, `draw`, `dot`, `label`, `fill` lines become real objects. Loops, variables and functions are kept as written and drawn by a small built-in reader (`src/25-asyrun.js`), which is checked against Asymptote itself in `test/core-code.js`.
+- **Duplicate and paste.** Double-click a shape to select all of it, then Duplicate (Ctrl+D) or copy and paste.
 - **Maths keys.** Click in any label box and a pad opens with roots, fractions, powers, degrees, Greek letters and geometry signs. Radius, length and coordinate boxes also take `sqrt(3)`, `2√3`, `3/2` or `pi/3`.
 - Points, segments, lines, polygons, text. Points are named A, B, C as you go.
 - A point placed on a line or circle stays on it; a point placed on a crossing is the intersection and follows it.

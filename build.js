@@ -4,7 +4,7 @@
 //                               local copies in test/out/ so the browser tests can run offline
 const fs = require('fs'), path = require('path');
 const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
-const core = ['10-geom.js', '20-asy.js'].map(src).join('\n');
+const core = ['10-geom.js', '20-asy.js', '25-asyrun.js', '26-asyedit.js'].map(src).join('\n');
 const app = ['30-render.js', '40-tools.js', '50-panels.js', '55-keys.js', '60-content.js', '61-examples.js', '70-app.js'].map(src).join('\n');
 let js = core.replace("if (typeof module !== 'undefined' && module.exports) module.exports = AsyCore;", '') +
   "\n(function () {\n'use strict';\n" + app + '\n})();\n';

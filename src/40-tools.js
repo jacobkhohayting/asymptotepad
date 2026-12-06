@@ -44,7 +44,7 @@ function selObjs() { return ui.sel.map(byId).filter(function (o) { return !!o; }
 
 /* ---------- hit testing ----------------------------------------------------- */
 
-function lineTol() { return ui.touch ? 17 : 7; }
+function lineTol() { return ui.touch ? 18 : 9; }
 function pointTol() { return ui.touch ? 24 : 11; }
 function visible(o) { return o._g && o._g.ok; }
 
@@ -111,7 +111,7 @@ function hitTest(px, py) {
   var pad = ui.touch ? 8 : 3;
   for (i = ui.layout.length - 1; i >= 0; i--) {
     L = ui.layout[i];
-    if (px >= L.x0 - pad && px <= L.x1 + pad && py >= L.y0 - pad && py <= L.y1 + pad) return { id: L.it.id, part: 'lab', kind: L.it.kind };
+    if (L.it.kind !== 'x' && px >= L.x0 - pad && px <= L.x1 + pad && py >= L.y0 - pad && py <= L.y1 + pad) return { id: L.it.id, part: 'lab', kind: L.it.kind };
   }
   o = nearestCurve(px, py, 'LCF');
   if (o) return { id: o.id, part: 'curve' };
@@ -284,7 +284,7 @@ defTool('circle', { name: 'Circle', label: 'Circle', key: 'c',
 defTool('circleR', { name: 'Circle with a set radius', label: 'Radius', key: 'r',
   hints: ['Type the radius above, then click where the centre goes.'],
   icon: '<circle cx="12" cy="12" r="8"/><path d="M12 12h8"/><circle class="d" cx="12" cy="12" r="1.9"/>',
-  next: pts(1), make: function (d, p) { return { sel: [C.add(d, { t: 'circ', k: 'cr', o: p[0].id, r: Math.max(1e-6, +ui.opts.radius || 1) })] }; } });
+  next: pts(1), make: function (d, p) { return { sel: [C.add(d, typedAs({ t: 'circ', k: 'cr', o: p[0].id, r: Math.max(1e-6, +ui.opts.radius || 1) }, 'r', 'radius'))] }; } });
 
 defTool('circle3', { name: 'Circle through three points', label: '3 points', key: '3',
   hints: ['Click the first point on the circle.', 'Click the second point.', 'Click the third point.'],
@@ -456,7 +456,7 @@ defTool('fixedlen', { name: 'Segment of a set length', label: 'Set length',
     C.evalDoc(d);
     var A = C.getObj(d, p[0].id)._g, ang = Math.atan2(p[1].y - A.y, p[1].x - A.x);
     if (ui.snap) ang = Math.round(ang / (PI / 36)) * (PI / 36);
-    var q = C.add(d, { t: 'pt', k: 'dist', a: p[0].id, len: Math.max(1e-6, +ui.opts.length || 1), ang: ang });
+    var q = C.add(d, typedAs({ t: 'pt', k: 'dist', a: p[0].id, len: Math.max(1e-6, +ui.opts.length || 1), ang: ang }, 'len', 'length'));
     return { sel: [C.add(d, { t: 'seg', k: 'pp', a: p[0].id, b: q })] };
   } });
 
@@ -656,7 +656,7 @@ function zoomAt(px, py, f) {
 }
 
 function onDown(e) {
-  if (e.target.closest && e.target.closest('.canvas-tools, .canvas-note')) return;
+  if (e.target.closest && e.target.closest('.canvas-tools, .canvas-note, .inline-edit')) return;
   ui.autoFit = false;
   ui.touch = e.pointerType === 'touch' || e.pointerType === 'pen';
   if (document.activeElement && document.activeElement !== el.canvas && document.activeElement.blur) document.activeElement.blur();
@@ -671,7 +671,7 @@ function onDown(e) {
   else if (ui.chooser) pr.mode = 'choose';
   else if (ui.tool === 'move') {
     pr.hit = hitTest(p.x, p.y);
-    pr.mode = pr.hit ? 'grab' : (e.shiftKey ? 'marquee' : 'pan');
+    pr.mode = pr.hit ? 'grab' : (e.shiftKey || ui.opts.multi ? 'marquee' : 'pan');   // Shift, or Select several: drag a box
   } else pr.mode = 'tool';
   if (pr.mode === 'pan') { pr.cx = view.cx; pr.cy = view.cy; }
 }
@@ -721,7 +721,12 @@ function onUp(e) {
       break;
     case 'grab':
       if (ui.drag) endDrag();
-      else if (!pr.moved) clickSelect(pr.hit, pr.shift || ui.opts.multi);
+      else if (!pr.moved) {
+        var now = Date.now(), lc = ui.lastClick;
+        var twice = lc && now - lc.t < 450 && lc.id === pr.hit.id && Math.abs(lc.x - p.x) < 14 && Math.abs(lc.y - p.y) < 14 && !pr.shift && !ui.opts.multi;
+        ui.lastClick = twice ? null : { t: now, id: pr.hit.id, x: p.x, y: p.y };
+        if (twice) doubleClick(pr.hit); else clickSelect(pr.hit, pr.shift || ui.opts.multi);
+      }
       break;
     case 'pan':
       if (!pr.moved && ui.tool === 'move' && !pr.shift && !ui.opts.multi && ui.sel.length) setSel([]);
@@ -805,6 +810,105 @@ function marqueeSelect(x0, y0, x1, y1) {
     else if (o.t === 'poly') { if (g.pts.every(function (p) { return inside(p.x, p.y); })) out.push(o.id); }
   });
   setSel(out);
+}
+
+// a value typed in the tool strip as sqrt(3) or 3/2 is remembered on the new object, so the code can say it exactly
+function typedAs(o, field, opt) {
+  var src = optSrc[opt];
+  if (src && Math.abs(C.evalNumber(src) - o[field]) < 1e-9) { o.ex = {}; o.ex[field] = src; }
+  return o;
+}
+
+/* ---------- double click: edit text in place, or take the whole shape ------------------------- */
+
+function doubleClick(hit) {
+  var o = byId(hit.id); if (!o) return;
+  if (o.t === 'txt' || o.t === 'pt' || hit.part === 'lab') { editText(o); return; }
+  var all = C.connected(doc, [o.id]);
+  if (all.length > 1) { setSel(all); toast('Whole shape selected. Drag it, restyle it or duplicate it.'); }
+  else if (o.t === 'seg' || o.t === 'arc' || o.t === 'ang') editText(o);
+}
+
+// a small box on the drawing, right where the text is
+function editText(o) {
+  closeInlineEdit();
+  var key = o.t === 'pt' ? (o.lab ? 'lab' : 'name') : 'lb', g = o._g || {}, L = null, i;
+  for (i = 0; i < ui.layout.length; i++) if (ui.layout[i].it.id === o.id) L = ui.layout[i];
+  var ax = g.x !== undefined ? g.x : g.ox !== undefined ? g.ox : g.cx !== undefined ? g.cx : (g.x0 + g.x1) / 2;
+  var ay = g.y !== undefined ? g.y : g.oy !== undefined ? g.oy : g.cy !== undefined ? g.cy : (g.y0 + g.y1) / 2;
+  var X = L ? L.x0 - 6 : sx(ax) + 8, Y = L ? L.y0 - 5 : sy(ay) - 30;
+  if (ui.sel.length !== 1 || ui.sel[0] !== o.id) setSel([o.id]);
+  var inp = h('input', { type: 'text', class: 'tex inline-edit', 'data-keys': 'tex', 'data-key': 'inline', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
+    'aria-label': key === 'name' ? 'Name of the point' : 'Text', placeholder: key === 'name' ? 'name' : 'label', value: o[key] === undefined ? '' : o[key],
+    oninput: function () { liveSet(function () { var v = inp.value; if (v === '') delete o[key]; else o[key] = v; if (key === 'lb' && o.lbm) delete o.lbm; }); },
+    onkeydown: function (e) { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); inp.blur(); } },
+    onblur: function () {
+      if (ui.inline !== inp) return;
+      ui.inline = null;
+      var v = inp.value.replace(/\s+$/, '');
+      if (ui.liveSnap) { if (v === '') delete o[key]; else o[key] = v; if (key === 'name' && !o.name) o.name = C.nextName(doc); }
+      inp.remove();
+      liveEnd(); changed();
+    } });
+  inp.style.left = Math.round(Math.max(4, Math.min(ui.W - 190, X))) + 'px';
+  inp.style.top = Math.round(Math.max(4, Math.min(ui.H - 40, Y))) + 'px';
+  el.canvas.appendChild(inp);
+  ui.inline = inp;
+  inp.focus(); inp.select();
+}
+function closeInlineEdit() { if (ui.inline) ui.inline.blur(); }
+
+/* ---------- copying ------------------------------------------------------------------------ */
+
+// one grid step, or a few when zoomed far out, so the copy sits clear of the original
+function copyStep() { return ui.minor * Math.max(1, Math.round(26 / (view.z * ui.minor))); }
+
+function onScreen(ids) {
+  for (var i = 0; i < ids.length; i++) {
+    var o = byId(ids[i]), g = o && o._g;
+    if (!g || !g.ok) continue;
+    var x = g.x !== undefined ? g.x : g.cx !== undefined ? g.cx : g.x0, y = g.y !== undefined ? g.y : g.cy !== undefined ? g.cy : g.y0;
+    if (x === undefined) continue;
+    var X = sx(x), Y = sy(y);
+    if (X >= 0 && X <= ui.W && Y >= 0 && Y <= ui.H) return true;
+  }
+  return false;
+}
+
+// add a copy n steps down and to the right, and leave it selected so it can be dragged straight away
+function placeCopy(clip, n) {
+  if (!clip || !clip.objs.length) return false;
+  if (ui.tool !== 'move') setTool('move');
+  var d = copyStep() * n, res;
+  edit(function () { res = C.pasteIn(doc, clip, d, -d); ui.sel = res.top.length ? res.top : res.ids; });
+  if (!onScreen(res.ids)) fitView();
+  return true;
+}
+
+function duplicateSelection() {
+  if (!ui.sel.length) { toast('Select something first, then duplicate it.'); return; }
+  if (placeCopy(C.copyOut(doc, ui.sel), 1)) toast('Copy made. Drag it where you want it.', 'Undo', undo);
+}
+
+function copySelection(cut) {
+  if (!ui.sel.length) return false;
+  ui.clip = C.copyOut(doc, ui.sel);
+  ui.clipN = cut ? -1 : 0;                                   // after a cut the first paste goes back where it was
+  if (cut) deleteSelection();
+  toast((cut ? 'Cut. ' : 'Copied. ') + 'Paste with Ctrl+V.');
+  return true;
+}
+
+function pasteSelection() {
+  if (!ui.clip) return false;
+  ui.clipN = (ui.clipN || 0) + 1;
+  return placeCopy(ui.clip, ui.clipN);
+}
+
+function selectWholeShape() {
+  if (!ui.sel.length) return;
+  if (ui.tool !== 'move') setTool('move');
+  setSel(C.connected(doc, ui.sel));
 }
 
 /* ---------- dragging ----------------------------------------------------------------------- */

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.js",
     "examples": "node test/build_examples.js && node build.js",
-    "test": "node test/core-geometry.js && node test/core-basic.js > /dev/null && node test/core-matrix.js > /dev/null && node test/core-keys.js && node test/build_examples.js test/out && sh test/compile.sh",
-    "test:browser": "node build.js --local && node test/browser-tools.js && node test/browser-drag.js && node test/browser-examples.js && node test/browser-touch.js && node test/browser-help.js && node test/browser-keys.js && node test/browser-monkey.js"
+    "test": "node test/core-geometry.js && node test/core-basic.js > /dev/null && node test/core-matrix.js > /dev/null && node test/core-keys.js && node test/core-copy.js && node test/core-code.js && node test/build_examples.js test/out && sh test/compile.sh",
+    "test:browser": "node build.js --local && node test/browser-tools.js && node test/browser-drag.js && node test/browser-examples.js && node test/browser-touch.js && node test/browser-help.js && node test/browser-keys.js && node test/browser-copy.js && node test/browser-code.js && node test/browser-monkey.js"
   }
 }

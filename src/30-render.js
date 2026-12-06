@@ -422,7 +422,60 @@ function drawSheet() {
     var L = ui.layout[i];
     if (L.it.unfill) holes += '<rect x="' + n2(L.x0) + '" y="' + n2(L.y0) + '" width="' + n2(L.x1 - L.x0) + '" height="' + n2(L.y1 - L.y0) + '" fill="#ffffff"/>';
   }
-  el.draw.innerHTML = '<g stroke-linecap="round" stroke-linejoin="round">' + (doc.settings.axes ? axesSvg() : '') + fills + angs + strokes + dots + holes + '</g>';
+  el.draw.innerHTML = '<g stroke-linecap="round" stroke-linejoin="round">' + (doc.settings.axes ? axesSvg() : '') + fills + angs + strokes + dots + ownSvg() + holes + '</g>';
+}
+
+// what the person's own code draws (loops and the like), as the small reader worked it out
+function ownSvg() {
+  var xp = doc._x ? doc._x.prims : [], out = '', k = ui.k, z = view.z, lw = doc.settings.lw, i;
+  for (i = 0; i < xp.length; i++) {
+    var pm = xp[i];
+    if (pm.k === 'dot') {
+      out += pm.open ? '<circle cx="' + n2(sx(pm.x)) + '" cy="' + n2(sy(pm.y)) + '" r="' + n2(Math.max(0.2, (pm.d - lw) / 2) * k) + '" fill="#ffffff" stroke="' + colOf(pm.col) + '" stroke-width="' + n2(lw * k) + '"/>'
+        : '<circle cx="' + n2(sx(pm.x)) + '" cy="' + n2(sy(pm.y)) + '" r="' + n2(pm.d / 2 * k) + '" fill="' + colOf(pm.col) + '"/>';
+      continue;
+    }
+    if (pm.k !== 'path') continue;
+    var d = '', len = 0, cyc = true, last = null, firstPc = null, marks = '', fake = { col: pm.pen.col, w: pm.pen.w };
+    pm.subs.forEach(function (sub) {
+      d += 'M' + n2(sx(sub.s.x)) + ' ' + n2(sy(sub.s.y));
+      sub.pcs.forEach(function (c) {
+        if (!firstPc) firstPc = c;
+        last = c;
+        if (c.L) { d += 'L' + n2(sx(c.x1)) + ' ' + n2(sy(c.y1)); len += C.hyp(c.x1 - c.x0, c.y1 - c.y0) * z; }
+        else {
+          var R = n2(c.r * z), sweep = c.sw >= 0 ? 0 : 1, a1 = c.a0 + c.sw, am = c.a0 + c.sw / 2;
+          var pt = function (a) { return n2(sx(c.cx + c.r * Math.cos(a))) + ' ' + n2(sy(c.cy + c.r * Math.sin(a))); };
+          if (Math.abs(c.sw) > PI + 1e-9) d += 'A' + R + ' ' + R + ' 0 0 ' + sweep + ' ' + pt(am) + 'A' + R + ' ' + R + ' 0 0 ' + sweep + ' ' + pt(a1);
+          else d += 'A' + R + ' ' + R + ' 0 0 ' + sweep + ' ' + pt(a1);
+          len += Math.abs(c.sw) * c.r * z;
+        }
+        if (pm.mk) {
+          var mid = C.asyPieces.at(c, 0.5), e0 = C.asyPieces.at(c, 0.49), e1 = C.asyPieces.at(c, 0.51), L = C.hyp(e1.x - e0.x, e1.y - e0.y) || 1;
+          marks += marksSvg(sx(mid.x), sy(mid.y), (e1.x - e0.x) / L, -(e1.y - e0.y) / L, { tk: pm.mk.n, tkt: pm.mk.kind === 'stick' ? undefined : pm.mk.kind, col: pm.pen.col, w: pm.pen.w }, 1);
+        }
+      });
+      if (sub.closed) d += 'Z'; else cyc = false;
+    });
+    var attr = pm.fill ? ' fill="' + colOf(pm.fill) + '"' + (pm.fo < 1 ? ' fill-opacity="' + n2(pm.fo) + '"' : '') : ' fill="none"';
+    if (pm.stroke) {
+      attr += ' stroke="' + colOf(pm.pen.col) + '" stroke-width="' + n2(pm.pen.w * k) + '"' + (pm.pen.op < 1 ? ' stroke-opacity="' + n2(pm.pen.op) + '"' : '');
+      if (pm.pen.pat) attr += ' stroke-dasharray="' + C.adjustDash(pm.pen.pat, pm.pen.w, len / k, cyc).map(function (v) { return n2(v * k); }).join(' ') + '"';
+    } else attr += ' stroke="none"';
+    if (pm.stroke || pm.fill) out += '<path d="' + d + '"' + attr + '/>';
+    out += marks;
+    if (pm.ar && pm.stroke && last) {
+      var tip = function (c, t, back) {
+        var a = C.asyPieces.at(c, t), b = C.asyPieces.at(c, t + (back ? 0.02 : -0.02)), L2 = C.hyp(a.x - b.x, a.y - b.y) || 1;
+        return [sx(a.x), sy(a.y), (a.x - b.x) / L2, -(a.y - b.y) / L2];
+      };
+      var ao = { col: pm.pen.col, w: pm.pen.w, arh: pm.ar.head, ars: pm.ar.size }, size = arrowSize(ao, len), e;
+      if (pm.ar.arrow === 'end' || pm.ar.arrow === 'both') { e = tip(last, 1, false); out += headSvg(e[0], e[1], e[2], e[3], ao, size); }
+      if (pm.ar.arrow === 'start' || pm.ar.arrow === 'both') { e = tip(firstPc, 0, true); out += headSvg(e[0], e[1], e[2], e[3], ao, size); }
+      if (pm.ar.arrow === 'mid') { e = tip(last, 0.5, false); out += headSvg(e[0] + size * k / 2 * e[2], e[1] + size * k / 2 * e[3], e[2], e[3], ao, size); }
+    }
+  }
+  return out;
 }
 
 /* ---------- labels ------------------------------------------------------------------ */

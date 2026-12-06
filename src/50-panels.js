@@ -111,7 +111,9 @@ function buildToolOpts() {
       n.push(optSeg('tickT', [['stick', 'Ticks'], ['cross', 'Cross'], ['circle', 'Ring'], ['tilde', 'Wave']]));
     }
     if (T === 'graph') {
-      var fid = nextId('opt');
+      var fid = nextId('opt'), aid = nextId('opt');
+      n.push(h('label', { for: aid, title: 'Draw the x and y axes with number marks' }, [h('input', { type: 'checkbox', id: aid, checked: !!doc.settings.axes,
+        onchange: function (e) { edit(function () { doc.settings.axes = e.target.checked; }); } }), 'Axes']));
       var finp = h('input', { type: 'text', id: fid, class: 'tex', 'data-keys': 'fn', 'data-key': 'opt-fn', value: ui.opts.fn, size: 16, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
         oninput: function (e) { ui.opts.fn = e.target.value; }, onkeydown: function (e) { if (e.key === 'Enter') addGraph(); } });
       n.push(h('span', { class: 'opt' }, [h('label', { for: fid, text: 'y =' }), finp, keysBtn(finp)]));
@@ -362,8 +364,10 @@ function orderButtons(objs) {
   ];
 }
 function commonActions(objs, extra) {
-  var hidden = !!objs[0].hide;
+  var hidden = !!objs[0].hide, more = C.connected(doc, ui.sel).length > ui.sel.length;
   return sec(null, [h('div', { class: 'actions' }, (extra || []).concat([
+    h('button', { type: 'button', class: 'btn small', text: 'Duplicate', title: 'Make a copy next to this, ready to drag away (Ctrl+D)', onclick: duplicateSelection }),
+    more ? h('button', { type: 'button', class: 'btn small', text: 'Select whole shape', title: 'Select everything joined to this, to move, restyle or duplicate it in one go', onclick: selectWholeShape }) : null,
     h('button', { type: 'button', class: 'btn small', text: hidden ? 'Show in figure' : 'Hide from figure', title: 'Hidden things stay in the editor as dotted helpers but are left out of the code',
       onclick: function () { edit(function () { apply(objs, 'hide', hidden ? undefined : 1); }); } }),
     h('button', { type: 'button', class: 'btn small danger', text: 'Delete', onclick: deleteSelection })
@@ -633,7 +637,7 @@ function buildFigure() {
     checkRowSetting('Draw x and y axes', 'axes', true),
     S.axes ? row('x from, to', [axNum(0, 'x from'), axNum(1, 'x to')]) : null,
     S.axes ? row('y from, to', [axNum(2, 'y from'), axNum(3, 'y to')]) : null,
-    h('details', { class: 'palette-more', open: S.extra ? true : null }, [h('summary', { text: 'Add your own Asymptote lines' }), h('div', { class: 'row block' }, [h('label', { class: 'lab', for: extraId, text: 'Added at the end of the code, not drawn in the preview' }), extra])])
+    h('details', { class: 'palette-more', open: S.extra ? true : null }, [h('summary', { text: 'Your own Asymptote lines' }), h('div', { class: 'row block' }, [h('label', { class: 'lab', for: extraId, text: 'Kept at the end of the code and drawn. You can also type straight into the code box.' }), extra])])
   ]));
 
   side.appendChild(sec('Drawing', [h('div', { class: 'actions' }, [
@@ -681,26 +685,113 @@ function currentCode() {
   try { return C.toAsy(doc, { scale: ui.a, measure: measureBp }); } catch (e) { return '// ' + e.message + '\n'; }
 }
 
+// While the person types in the code box: { snap, base, issues, own, pending }.
+var codeEdit = null;
+
+function paintCode(lines, flags) {
+  var html = '', i;
+  for (i = 0; i < lines.length; i++) html += '<span class="ln' + (flags[i] ? ' ' + flags[i] : '') + '">' + (highlight(lines[i]) || ' ') + '</span>';
+  el.code.innerHTML = html;
+  el.code.scrollTop = el.codeEdit.scrollTop; el.code.scrollLeft = el.codeEdit.scrollLeft;
+}
+function showCodeIssues(list, caretLine) {
+  var m = el.codeMsg, bad = list.filter(function (q) { return q.kind !== 'unseen'; }), pick = null, i;
+  if (!list.length) { m.hidden = true; return; }
+  for (i = 0; i < list.length; i++) if (list[i].line === caretLine) pick = list[i];
+  pick = pick || bad[0] || list[0];
+  m.textContent = '';
+  m.appendChild(h('b', { text: pick.line >= 0 ? 'Line ' + (pick.line + 1) + ': ' : '' }));
+  m.appendChild(document.createTextNode(pick.msg + (/[.?!]$/.test(pick.msg) ? '' : '.') + (list.length > 1 ? ' (' + (list.length - 1) + ' more)' : '')));
+  m.className = 'code-msg' + (pick.kind === 'unseen' ? ' note' : '');
+  m.hidden = false;
+}
+function caretLine() { var t = el.codeEdit; return t.value.slice(0, t.selectionStart || 0).split('\n').length - 1; }
+
 function updateCode() {
+  var lines, flags = [], i;
+  if (codeEdit) {                                   // the box shows what is being typed, not what would be written
+    lines = el.codeEdit.value.split('\n');
+    codeEdit.issues.forEach(function (q) { if (q.line >= 0) flags[q.line] = q.kind === 'unseen' ? 'note' : 'bad'; });
+    paintCode(lines, flags);
+    showCodeIssues(codeEdit.issues, caretLine());
+    return;
+  }
   var map = [], text;
   try { text = C.toAsy(doc, { scale: ui.a, measure: measureBp, map: map }); } catch (e) { text = '// Could not write the code: ' + e.message + '\n'; }
-  var key = text + '|' + ui.sel.join(',');
+  var own = doc._x ? doc._x.issues : [], key = text + '|' + ui.sel.join(',') + '|' + own.length;
   if (key === codeState.key) return;
   codeState.key = key; codeState.text = text; codeState.map = map;
-  var lines = text.split('\n'), html = '', firstOn = -1;
+  lines = text.split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
-  for (var i = 0; i < lines.length; i++) {
+  var firstOn = -1, at0 = map.extra ? map.extra[0] : 0, shown = [];
+  for (i = 0; i < lines.length; i++) {
     var id = map[i], on = id !== null && id !== undefined && ui.sel.indexOf(id) >= 0;
     if (on && firstOn < 0) firstOn = i;
-    html += '<span class="ln' + (id !== null && id !== undefined ? ' pick' : '') + (on ? ' on' : '') + '"' + (id !== null && id !== undefined ? ' data-id="' + id + '"' : '') + '>' + (highlight(lines[i]) || ' ') + '</span>';
+    flags[i] = on ? 'on' : '';
   }
-  el.code.innerHTML = html;
+  own.forEach(function (q) { var ln = at0 + q.line; shown.push({ line: ln, msg: q.msg, kind: q.kind }); flags[ln] = (flags[ln] ? flags[ln] + ' ' : '') + (q.kind === 'unseen' ? 'note' : 'bad'); });
+  var ta = el.codeEdit, shownText = lines.join('\n');
+  if (ta.value !== shownText) { var st = ta.scrollTop, sl = ta.scrollLeft, a = ta.selectionStart, focused = document.activeElement === ta; ta.value = shownText; ta.scrollTop = st; ta.scrollLeft = sl; if (focused) { try { ta.setSelectionRange(Math.min(a, shownText.length), Math.min(a, shownText.length)); } catch (e2) { /* fine */ } } }
+  paintCode(lines, flags);
+  showCodeIssues(shown, -1);
   var selKey = ui.sel.join(',');
-  if (firstOn >= 0 && selKey !== codeState.selKey && !ui.drag) {
+  if (firstOn >= 0 && selKey !== codeState.selKey && !ui.drag && document.activeElement !== ta) {
     var node = el.code.children[firstOn];
-    if (node && (node.offsetTop < el.code.scrollTop || node.offsetTop > el.code.scrollTop + el.code.clientHeight - 30)) el.code.scrollTop = Math.max(0, node.offsetTop - 40);
+    if (node && (node.offsetTop < ta.scrollTop || node.offsetTop > ta.scrollTop + ta.clientHeight - 30)) { ta.scrollTop = Math.max(0, node.offsetTop - 40); el.code.scrollTop = ta.scrollTop; }
   }
   codeState.selKey = selKey;
+}
+
+// read what was typed back into the drawing, always starting again from how things were before typing began
+function runCodeEdit() {
+  var ce = codeEdit, res; if (!ce) return;
+  ce.pending = false;
+  restore(ce.snap);
+  try { res = C.applyCode(doc, ce.base, el.codeEdit.value.replace(/\r/g, '')); }
+  catch (e) { restore(ce.snap); res = { issues: [{ line: -1, msg: 'I could not follow that edit', kind: 'error' }], own: [] }; }
+  ce.issues = res.issues; ce.own = res.own;
+  ui.sel = ui.sel.filter(function (id) { return !!byId(id); });
+  refreshInspector(); updateToolUi(); invalidate();
+}
+function beginCodeEdit() {
+  if (codeEdit) return;
+  cancelOp(); closeInlineEdit();
+  codeEdit = { snap: snapshot(), base: { text: codeState.text, map: codeState.map }, issues: [], own: [], pending: false };
+  $('livePill').textContent = 'typing';
+}
+function endCodeEdit() {
+  var ce = codeEdit; if (!ce) return;
+  if (ce.pending) runCodeEdit();
+  codeEdit = null;
+  $('livePill').textContent = 'live';
+  var lost = ce.issues.filter(function (q) { return q.kind !== 'unseen' && ce.own.indexOf(q.line) < 0; }).length;
+  if (snapshot() !== ce.snap) pushUndo(ce.snap);
+  codeState.key = '';
+  changed();
+  if (lost) toast(lost === 1 ? 'One changed line could not be read, so it was put back.' : lost + ' changed lines could not be read, so they were put back.');
+}
+function wireCodeEditor() {
+  var ta = el.codeEdit;
+  ta.addEventListener('input', function () {
+    beginCodeEdit();
+    if (!codeEdit.pending) { codeEdit.pending = true; requestAnimationFrame(runCodeEdit); }
+    updateCode();
+  });
+  ta.addEventListener('blur', endCodeEdit);
+  ta.addEventListener('scroll', function () { el.code.scrollTop = ta.scrollTop; el.code.scrollLeft = ta.scrollLeft; });
+  ta.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ta.blur(); }
+  });
+  // putting the cursor on a line picks out the thing that line draws
+  function pick() {
+    if (codeEdit) { showCodeIssues(codeEdit.issues, caretLine()); return; }
+    if (ta.selectionStart !== ta.selectionEnd) return;
+    var id = codeState.map[caretLine()];
+    if (id !== null && id !== undefined && byId(id) && !(ui.sel.length === 1 && ui.sel[0] === id)) { if (ui.tool !== 'move') setTool('move'); setSel([id]); }
+  }
+  ta.addEventListener('click', pick);
+  ta.addEventListener('keyup', function (e) { if (/^(Arrow|Home|End|Page)/.test(e.key)) pick(); });
 }
 
 function copyText(text, done) {
