@@ -1,0 +1,50 @@
+// Many style variants in one drawing; the generated file must compile.
+const C = require('./lib.js');
+const fs = require('fs');
+const OUT = process.env.OUT || require('path').join(__dirname, 'out');
+const d = C.newDoc();
+Object.assign(d.settings, { axes: true, axr: [-1, 9, -1, 7], font: 'fourier', preamble: '\\usepackage{amssymb}', extra: 'label("extra", (8, 6.5));', lw: 0.8, fs: 9, dot: 5 });
+const P = (x, y, o) => C.add(d, Object.assign({ t: 'pt', k: 'free', x, y }, o));
+const A = P(0, 0), B = P(4, 0, { ps: 'open' }), Cc = P(1, 3, { ps: 'open', sz: 7, col: '#ff0000' }), D = P(6, 5, { ps: 'none', lab: 'far point' }), E = P(7, 1, { sz: 6, col: '#0000ff', lcol: '#000000', ld: 30, ldist: 2 });
+const F = P(8, 3, { name: '\\omega', sl: 1 }), Gp = P(2, 5.5, { name: "A_{12}'" });
+C.add(d, { t: 'poly', pts: [A, B, Cc], fill: '#ff8000', ft: 0.3, fo: 0.5 });
+C.add(d, { t: 'seg', k: 'pp', a: A, b: B, tk: 2, tkt: 'tilde', col: '#8000ff', lb: '\\sqrt{2}', lbs: -1, lbp: 0.3 });
+C.add(d, { t: 'seg', k: 'pp', a: B, b: Cc, tk: 1, tkt: 'circle', ar: 'both', arh: 'simple', lbm: 'len', lbs: 0 });
+C.add(d, { t: 'seg', k: 'pp', a: Cc, b: A, tk: 3, tkp: 0.3, ar: 'start', ars: 9, w: 1.5, ds: 'dashdot' });
+C.add(d, { t: 'seg', k: 'pp', a: Cc, b: D, ds: 'longdash', ar: 'end', col: '#07783a', t0: 0.1, t1: 0.9 });
+C.add(d, { t: 'seg', k: 'pp', a: A, b: E, ds: 'dashed', dn: 7, ar: 'both', col: '#c2182b', t0: -0.1, t1: 1.1, tk: 2 });
+C.add(d, { t: 'seg', k: 'pp', a: B, b: E, ds: 'dotted', dn: 9, w: 1.4, ar: 'mid', arn: 3 });
+C.add(d, { t: 'seg', k: 'pp', a: D, b: E, ar: 'mid', arn: 2, arh: 'simple', tk: 1, tkt: 'cross', tkp: 0.25 });
+const s1 = C.add(d, { t: 'seg', k: 'pp', a: D, b: F, da: 3, db: 2, ds: 'dashed' });
+C.add(d, { t: 'seg', k: 'perp', p: F, l: s1, t0: -1, t1: 1, col: '#0e7490' });
+C.add(d, { t: 'seg', k: 'para', p: E, l: s1, t0: -1, t1: 1, tk: 1 });
+C.add(d, { t: 'seg', k: 'pbis', a: A, b: B, t0: -0.5, t1: 0.5, ds: 'dotted', db: 2, w: 1.2 });
+C.add(d, { t: 'seg', k: 'bis', a: B, o: A, b: Cc, t0: 0, t1: 2, lb: 'bisector here', lbs: 1 });
+const c1 = C.add(d, { t: 'circ', k: 'cp', o: D, p: Gp, ds: 'dotted', dn: 40, w: 1.2, col: '#db2777', fill: '#ffff00', ft: 0.4 });
+C.add(d, { t: 'circ', k: 'comp', o: E, a: A, b: Cc, nostroke: 1, fill: '#00ffff', ft: 0.25, fo: 0.6, z: -5 });
+C.add(d, { t: 'circ', k: 'cr', o: F, r: 0.8, ds: 'dashdot', dn: 12 });
+C.add(d, { t: 'circ', k: 'ct', o: Gp, h: c1, i: 0, col: '#4338ca' });
+C.add(d, { t: 'circ', k: 'ex', a: A, b: B, c: Cc, ds: 'longdash' });
+C.add(d, { t: 'pt', k: 'tan', p: A, c: c1, i: 0 });
+C.add(d, { t: 'arc', o: B, a: E, b: Cc, ar: 'end', tk: 2, col: '#ea580c', lb: 'arc', lbs: 1 });
+C.add(d, { t: 'arc', o: A, a: B, b: Cc, ds: 'dashed', dn: 6, tk: 1, tkt: 'tilde' });
+C.add(d, { t: 'arc', o: D, a: F, b: Gp, ds: 'dotted', dn: 11, w: 1.5 });
+C.add(d, { t: 'ang', a: B, o: A, b: Cc, n: 3, tk: 2, col: '#ff00ff', lbm: 'deg', fill: '#ff00ff', ft: 0.2 });
+C.add(d, { t: 'ang', a: A, o: B, b: Cc, flip: 1, r: 9, lb: '\\beta' });
+C.add(d, { t: 'ang', a: Cc, o: D, b: F, rt: 'on', fill: '#00ff00', ft: 0.5, col: '#008000', w: 1.2, lb: '90^\\circ' });
+C.add(d, { t: 'txt', x: 4, y: 6.4, lb: 'plain words', fsz: 12, col: '#64748b' });
+C.add(d, { t: 'txt', x: 4, y: 5.8, lb: 'x^2 + y^2 = r^2', bg: 1, ld: 0 });
+C.add(d, { t: 'txt', x: 1, y: -0.6, lb: 'Area is $\\frac{1}{2}ab$', fsz: 8 });
+C.add(d, { t: 'fn', expr: '2 + sin(2x)/2', x0: 0, x1: 8, col: '#38bdf8', ds: 'dashed' });
+C.add(d, { t: 'fn', expr: 'x^2/8 - 0.5', x0: -1, x1: 6 });
+C.evalDoc(d);
+const bad = d.objs.filter(o => !o._g.ok);
+if (bad.length) console.log('UNDEFINED:', bad.map(o => o.t + '/' + o.k));
+for (const fmt of ['asy', 'latex', 'aops']) {
+  d.settings.format = fmt;
+  const code = C.toAsy(d);
+  fs.writeFileSync(OUT + '/matrix_' + fmt + '.txt', code);
+  if (fmt === 'asy') { console.log(code); fs.writeFileSync(OUT + '/matrix.asy', code); }
+}
+d.settings.format = 'asy';
+fs.writeFileSync(OUT + '/matrix.json', C.serialize(d));

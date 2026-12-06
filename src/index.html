@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AsyPad Asymptote Sketchpad</title>
+<meta name="description" content="Draw geometry by hand and get clean Asymptote code as you go.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23bfe3b4'/%3E%3Cpath d='M14 48h36L26 14z' fill='%23fdfcf9' stroke='%2323262b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Ccircle cx='29.2' cy='37.2' r='9.2' fill='none' stroke='%2323262b' stroke-width='3.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <span class="brand">
+      <svg class="logo" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#bfe3b4"/><path d="M14 48h36L26 14z" fill="#fdfcf9" stroke="#23262b" stroke-width="3.5" stroke-linejoin="round"/><circle cx="29.2" cy="37.2" r="9.2" fill="none" stroke="#23262b" stroke-width="3.5"/></svg>
+      AsyPad
+    </span>
+    <nav class="nav-links" aria-label="Sections">
+      <button type="button" class="plain" id="navDraw" aria-current="page">Draw</button>
+      <button type="button" class="plain" id="navGuide">Guide</button>
+      <button type="button" class="plain" id="navAsk">Ask how</button>
+      <button type="button" class="plain" id="navExamples" aria-haspopup="true">Examples</button>
+    </nav>
+    <div class="nav-user">
+      <button type="button" class="plain" id="btnNew">New</button>
+      <button type="button" class="plain" id="btnOpen">Open</button>
+      <button type="button" class="plain" id="btnSave">Save</button>
+      <button type="button" class="plain" id="btnTheme">Switch theme</button>
+    </div>
+  </div>
+</header>
+
+<div class="subnav">
+  <div class="subnav-inner">
+    <span class="tag" id="toolName">Move</span>
+    <span class="hint" id="toolHint"></span>
+    <span class="opts" id="toolOpts"></span>
+    <span class="push tools-right">
+      <button type="button" class="btn small" id="btnUndo" title="Undo (Ctrl+Z)">Undo</button>
+      <button type="button" class="btn small" id="btnRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+    </span>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <aside class="rail" id="rail" aria-label="Drawing tools"></aside>
+
+  <section class="stage">
+    <div class="canvas" id="canvas" tabindex="0" aria-label="Drawing area">
+      <svg id="gridSvg" class="layer" aria-hidden="true"></svg>
+      <div class="sheet" id="sheet">
+        <svg id="drawSvg" class="layer"></svg>
+        <div id="labels" class="layer"></div>
+      </div>
+      <svg id="overSvg" class="layer" aria-hidden="true"></svg>
+      <div class="canvas-note" id="canvasNote" hidden></div>
+      <div class="canvas-tools">
+        <span class="readout" id="sizeReadout" title="Size of the compiled figure"></span>
+        <button type="button" class="chip" id="btnGrid" aria-pressed="true" title="Show or hide the grid">Grid</button>
+        <button type="button" class="chip" id="btnSnap" aria-pressed="true" title="Snap new and dragged points to the grid">Snap</button>
+        <button type="button" class="chip" id="btnPaper" title="Preview on white paper or in the page theme">Paper</button>
+        <button type="button" class="chip" id="btnZoomOut" title="Zoom out" aria-label="Zoom out">&minus;</button>
+        <button type="button" class="chip" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+        <button type="button" class="chip" id="btnFit" title="Fit the drawing in view (0)">Fit</button>
+      </div>
+    </div>
+
+    <div class="codepane" id="codepane">
+      <div class="code-head">
+        <h2>Asymptote code</h2>
+        <span class="pill live" id="livePill">live</span>
+        <div class="seg" id="formatSeg" role="group" aria-label="Code format">
+          <button type="button" data-v="asy">.asy</button>
+          <button type="button" data-v="latex">LaTeX</button>
+          <button type="button" data-v="aops">AoPS</button>
+        </div>
+        <span class="push code-actions">
+          <button type="button" class="btn small" id="btnCodeSize" title="Make the code area taller or shorter">Taller</button>
+          <button type="button" class="btn small" id="btnDownload">Download .asy</button>
+          <button type="button" class="btn small primary" id="btnCopy">Copy code</button>
+        </span>
+      </div>
+      <pre class="code" id="code" tabindex="0" aria-label="Generated Asymptote code"></pre>
+    </div>
+  </section>
+
+  <aside class="side" id="side" aria-label="Style"></aside>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Panels">
+  <button type="button" data-sheet="" aria-pressed="true">Draw</button>
+  <button type="button" data-sheet="style">Style</button>
+  <button type="button" data-sheet="code">Code</button>
+</nav>
+
+<div class="menu" id="examplesMenu" hidden></div>
+
+<div class="overlay" id="guideOverlay" hidden>
+  <div class="sheetmodal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-head">
+      <h1 id="guideTitle">Guide</h1>
+      <button type="button" class="btn small" id="guideClose">Close</button>
+    </div>
+    <div class="guide-body">
+      <nav class="guide-toc" id="guideToc" aria-label="Guide contents"></nav>
+      <div class="prose" id="guideContent"></div>
+    </div>
+  </div>
+</div>
+
+<aside class="drawer" id="askDrawer" hidden aria-label="Ask how">
+  <div class="modal-head">
+    <h1>Ask how</h1>
+    <span class="pill" id="askMode">built-in help</span>
+    <button type="button" class="btn small push" id="askClose">Close</button>
+  </div>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <div class="chips" id="askChips"></div>
+  <form class="ask-form" id="askForm">
+    <input type="text" id="askInput" autocomplete="off" placeholder="If I want a dashed circle with 20 dashes, how do I get it?" aria-label="Your question">
+    <button type="submit" class="btn primary">Ask</button>
+  </form>
+</aside>
+
+<div class="overlay" id="dialogOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <h2 id="dialogTitle"></h2>
+    <div id="dialogBody"></div>
+    <div class="form-actions" id="dialogActions"></div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".json,.asypad,application/json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
